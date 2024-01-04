@@ -14,13 +14,22 @@ When plugged into a USB power source, the micro automatically receives "power." 
 
 ### Configure WiFi
 The Nyquist is easily configured using the Windows App.  However, users might want to manually configure the device or automate configuration which can be done using SCPI commands.  
+
 **NOTE: Device must be fully powered-on (LEDs active) before WiFi settings are modified.**
 
 The example below assumes existing infrastructure (router) uses WPA/WPA2  with passphrase.  Once the settings are applied and saved, the board needs to be rebooted and powered on to connect to the network.
+
 SYSTem:COMMunicate:LAN:NETType 1
+
 SYSTem:COMMunicate:LAN:SSID "WiFi_Test"
+
 SYSTem:COMMunicate:LAN:SECurity 4
+
 SYSTem:COMMunicate:LAN:PASs "WiFi_Test"
+
 SYSTem:COMMunicate:LAN:APPLY
+
 SYSTem:COMMunicate:LAN:SAVE
+
 SYSTem:REBOOT
+
