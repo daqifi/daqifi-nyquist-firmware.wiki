@@ -6,9 +6,9 @@
 | String | "text", 'text' | String parameters with spaces must be enclosed in quotations. Example: SYSTem:COMMunicate:LAN:SSID "test me" NOTE: String parameters without spaces do not require quotations. |
 
 # List of SCPI Commands
+## System Commands
 | SCPI Command | Description | Example | Firmware Callback |
 | -- | -- | -- | -- |
-| <strong>System Commands</strong>|
 | SYSTem:REboot | Reboots device. | | SCPI_Reset | 
 | help| | | SCPI_Help | 
 | SYSTem:SYSInfoPB? | Returns protobuf message with board information - actual message fields are listed below this section. | | SCPI_SysInfoGet |
@@ -23,9 +23,10 @@
 | STATus:OPERation:ENABle? | | | SCPI_NotImplemented |
 | STATus:QUEStionable:CONDition? | | | SCPI_NotImplemented |
 | SYSTem:COMMunication:TCPIP:CONTROL? | | | SCPI_NotImplemented |
+
+## Power Commands
 | SCPI Command | Description | Example | Firmware Callback |
 | -- | -- | -- | -- |
-|<strong>Power Commands</strong>| 
 | SYSTem:BAT:STAT? | | | SCPI_BatteryStatusGet |
 | SYSTem:BAT:LEVel? | | | SCPI_BatteryLevelGet |
 | SYSTem:POWer:STATe? | | | SCPI_GetPowerState |
@@ -37,7 +38,10 @@
 | DIO:PORt:STATe? | | | SCPI_GPIOStateGet |
 | DIO:PORt:ENAble | Enables Digital Port | | SCPI_GPIOEnableSet |
 | DIO:PORt:ENAble? | Get Digital Port Enabled State | | SCPI_GPIOEnableGet |
-|<strong>WiFi Commands</strong>|
+
+## WiFi Commands
+| SCPI Command | Description | Example | Firmware Callback |
+| -- | -- | -- | -- |
 | SYSTem:COMMunicate:LAN:ENAbled? | | | SCPI_LANEnabledGet |
 | SYSTem:COMMunicate:LAN:ENAbled | | | SCPI_LANEnabledSet |
 | SYSTem:COMMunicate:LAN:NETType? | 1 = WDRV_NETWORK_TYPE_INFRASTRUCTURE4 = WDRV_NETWORK_TYPE_SOFT_AP | | SCPI_LANNetTypeGet |
@@ -71,7 +75,10 @@
 | SYSTem:COMMunicate:LAN:SAVE | | | SCPI_LANSettingsSave | 
 | SYSTem:COMMunicate:LAN:FACRESET | | | SCPI_LANSettingsFactoryLoad | 
 | SYSTem:COMMunicate:LAN:CLEAR | | | SCPI_LANSettingsClear |
-|<strong>ADC Commands</strong>|
+
+## ADC Commands
+| SCPI Command | Description | Example | Firmware Callback |
+| -- | -- | -- | -- |
 | MEASure:VOLTage:DC? | | | SCPI_ADCVoltageGet | 
 | ENAble:VOLTage:DC | | Enable Ch0: ENAble:VOLTage:DC 0,1 Enable Ch1: ENAble:VOLTage:DC 1,1Enable all channels: ENAble:VOLTage:DC 65535 | SCPI_ADCChanEnableSet | 
 | ENAble:VOLTage:DC? | | | SCPI_ADCChanEnableGet | 
@@ -92,9 +99,15 @@
 | CONFigure:ADC:LOADFcal | Loads the (factory) ADC calibration values for all channels | CONFigure:ADC:LOADFcal - Loads the factory m (slope) and b (intercept) calibration values for all channels | SCPI_ADCCalFLoad | 
 | CONFigure:ADC:USECal | Sets the global ADC calibration setting to use either factory (0) or user (1) calibration values - this also stores the setting in NVM | CONFigure:ADC:USECal - Sets the global factory (0) or user (1) calibration values and stores the preference in NVM | SCPI_ADCUseCalSet | 
 | CONFigure:ADC:USECal? | Gets the global ADC calibration setting - factory (0) or user (1) | CONFigure:ADC:USECal? - Returns the global ADC calibration values for all channels | SCPI_ADCUseCalGet | 
-|<strong>SPI Commands</strong>|
+
+## SPI Commands
+| SCPI Command | Description | Example | Firmware Callback |
+| -- | -- | -- | -- |
 | OUTPut:SPI:WRIte | | | SCPI_NotImplemented | 
-|<strong>Streaming Commands</strong>|
+
+## Streaming Commands
+| SCPI Command | Description | Example | Firmware Callback |
+| -- | -- | -- | -- |
 | SYSTem:StartStreamData | | | SCPI_StartStreaming | 
 | SYSTem:StopStreamData | | | SCPI_StopStreaming | 
 | SYSTem:StreamData? | | 
