@@ -1,4 +1,3 @@
-# DAQiFi Nyquist Firmware Wiki
 DAQiFi is an open-source data acquisition platform and the Nyquist is a multi-function data acquisition device (DAQ).  This wiki is intended to serve as a reference for the Nyquist device firmware.
 
 ## Control Interface
