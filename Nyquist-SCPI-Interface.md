@@ -111,7 +111,7 @@
 | SYSTem:StartStreamData | | | SCPI_StartStreaming | 
 | SYSTem:StopStreamData | | | SCPI_StopStreaming | 
 | SYSTem:StreamData? | | | SCPI_IsStreaming | 
-| SYSTem:STReam:FORmat <br> \<format\>,\<TestData_Len\>| Argument 1: \<format\> <ul><li> 0 = Protobuf</li> <li> 1 = JSON</li><li> 2 = TestData</li></ul> <br> Argument 2 (optional):\<TestData_Len\><ul><li>Specifies the length of TestData.</li><li>This field is applicable only when \<format\> is set to 2 (TestData).</li><li>By default the \<TestData_Len\> = 0 (dynamic length which varies during run-time). The length of the TestData will be equal to the number of bytes written to the buffer upon calling Nanopb_Encode().</li></ul> Additional notes:
+| SYSTem:STReam:FORmat <br> \<format\>,\<TestData_Len\>| Argument 1: \<format\> <ul><li> 0 = Protobuf</li> <li> 1 = JSON</li><li> 2 = TestData</li></ul> <br> Argument 2 (optional):\<TestData_Len\><ul><li>Specifies the length of TestData.</li><li>This field is applicable only when \<format\> is set to 2 (TestData).</li><li>By default the \<TestData_Len\> = 0 (dynamic length which varies during run-time). The length of the TestData will be equal to the number of bytes written to the buffer upon calling Nanopb_Encode().</li></ul> Additional notes: <br>
 TestData format is useful to run communication tests. In this mode, the program will first encode the stream data using Nanopb_Encode(), then fill up the write buffer with dummy data until it reaches the length specified by \<TestData_Len\>. 
 The packet structure for TestData is demonstrated below:
 Byte [0] - The first byte is always a '#', which indicates a header byte.
