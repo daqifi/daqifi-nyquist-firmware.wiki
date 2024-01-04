@@ -23,6 +23,8 @@
 | STATus:OPERation:ENABle? | | | SCPI_NotImplemented |
 | STATus:QUEStionable:CONDition? | | | SCPI_NotImplemented |
 | SYSTem:COMMunication:TCPIP:CONTROL? | | | SCPI_NotImplemented |
+| SCPI Command | Description | Example | Firmware Callback |
+| -- | -- | -- | -- |
 |<strong>Power Commands</strong>| 
 | SYSTem:BAT:STAT? | | | SCPI_BatteryStatusGet |
 | SYSTem:BAT:LEVel? | | | SCPI_BatteryLevelGet |
