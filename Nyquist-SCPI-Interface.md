@@ -44,8 +44,8 @@
 | -- | -- | -- | -- |
 | SYSTem:COMMunicate:LAN:ENAbled? | | | SCPI_LANEnabledGet |
 | SYSTem:COMMunicate:LAN:ENAbled | | | SCPI_LANEnabledSet |
-| SYSTem:COMMunicate:LAN:NETType? | 1 = WDRV_NETWORK_TYPE_INFRASTRUCTURE4 = WDRV_NETWORK_TYPE_SOFT_AP | | SCPI_LANNetTypeGet |
-| SYSTem:COMMunicate:LAN:NETType | 1 = WDRV_NETWORK_TYPE_INFRASTRUCTURE4 = WDRV_NETWORK_TYPE_SOFT_AP | | SCPI_LANNetTypeSet |
+| SYSTem:COMMunicate:LAN:NETType? | 1 = NETWORK_TYPE_INFRASTRUCTURE <br>4 = NETWORK_TYPE_SOFT_AP | | SCPI_LANNetTypeGet |
+| SYSTem:COMMunicate:LAN:NETType | 1 = NETWORK_TYPE_INFRASTRUCTURE <br>4 = NETWORK_TYPE_SOFT_AP | | SCPI_LANNetTypeSet |
 | SYSTem:COMMunicate:LAN:IPV6? | | | SCPI_LANIpv6Get | | SYSTem:COMMunicate:LAN:IPV6 | | | SCPI_LANIpv6Set |
 | SYSTem:COMMunicate:LAN:ADDRess? | | | SCPI_LANAddrGet | 
 | SYSTem:COMMunicate:LAN:ADDRess | | | SCPI_LANAddrSet | 
@@ -65,8 +65,8 @@
 | SYSTem:COMMunicate:LAN:SSID? | | | SCPI_LANSsidGet | 
 | SYSTem:COMMunicate:LAN:SSID | | | SCPI_LANSsidSet | 
 | SYSTem:COMMunicate:LAN:AvSSIDScan | Scans for available SSIDs | | SCPI_LANAVSsidScan | 
-| SYSTem:COMMunicate:LAN:AvSSID? | Returns available SSIDs *Must use SYSTem:COMMunicate:LAN:AvSSIDScan before using this command | | SCPI_LANAVSsidGet | | SYSTem:COMMunicate:LAN:SECurity? | 0 = WDRV_SECURITY_OPEN <br>1 = WDRV_SECURITY_WEP_40 <br>2 = WDRV_SECURITY_WEP_104 <br>3 = WDRV_SECURITY_WPA_AUTO_WITH_PASS_PHRASE <br>6 = WDRV_SECURITY_WPS_PUSH_BUTTON <br>7 = WDRV_SECURITY_WPS_PIN | | SCPI_LANSecurityGet | 
-| SYSTem:COMMunicate:LAN:SECurity | 0 = WDRV_SECURITY_OPEN <br>1 = WDRV_SECURITY_WEP_40 <br>2 = WDRV_SECURITY_WEP_104 <br>3 = WDRV_SECURITY_WPA_AUTO_WITH_PASS_PHRASE <br>6 = WDRV_SECURITY_WPS_PUSH_BUTTON <br>7 = WDRV_SECURITY_WPS_PIN | | SCPI_LANSecuritySet | 
+| SYSTem:COMMunicate:LAN:AvSSID? | Returns available SSIDs *Must use SYSTem:COMMunicate:LAN:AvSSIDScan before using this command | | SCPI_LANAVSsidGet | | SYSTem:COMMunicate:LAN:SECurity? | 0 = SECURITY_OPEN <br>1 = SECURITY_WEP_40 <br>2 = SECURITY_WEP_104 <br>3 = SECURITY_WPA_AUTO_WITH_PASS_PHRASE <br>6 = SECURITY_WPS_PUSH_BUTTON <br>7 = SECURITY_WPS_PIN | | SCPI_LANSecurityGet | 
+| SYSTem:COMMunicate:LAN:SECurity | 0 = SECURITY_OPEN <br>1 = SECURITY_WEP_40 <br>2 = SECURITY_WEP_104 <br>3 = SECURITY_WPA_AUTO_WITH_PASS_PHRASE <br>6 = SECURITY_WPS_PUSH_BUTTON <br>7 = SECURITY_WPS_PIN | | SCPI_LANSecuritySet | 
 | SYSTem:COMMunicate:LAN:PASs | | | SCPI_LANPasskeySet | 
 | SYSTem:COMMunicate:LAN:PASSCHECK | | | SCPI_LANPasskeyCheck | 
 | SYSTem:COMMunicate:LAN:DISPlay | | | SCPI_NotImplemented | 
