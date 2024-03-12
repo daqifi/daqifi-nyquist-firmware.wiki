@@ -34,6 +34,7 @@
 
 ## DIO Commands
 | SCPI Command | Description | Example | Firmware Callback |
+| -- | -- | -- | -- |
 | DIO:PORt:DIRection | Sets Digital Port Direction | | SCPI_GPIODirectionSet |
 | DIO:PORt:DIRection? | Gets Digital Port Direction | | SCPI_GPIODirectionGet |
 | DIO:PORt:STATe | | | SCPI_GPIOStateSet |
