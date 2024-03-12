@@ -31,7 +31,8 @@
 | SYSTem:BAT:LEVel? | | | SCPI_BatteryLevelGet |
 | SYSTem:POWer:STATe? | | | SCPI_GetPowerState |
 | SYSTem:POWer:STATe | | | SCPI_SetPowerState |
-|<strong>DIO Commands</strong>|
+
+##DIO Commands
 | DIO:PORt:DIRection | Sets Digital Port Direction | | SCPI_GPIODirectionSet |
 | DIO:PORt:DIRection? | Gets Digital Port Direction | | SCPI_GPIODirectionGet |
 | DIO:PORt:STATe | | | SCPI_GPIOStateSet |
