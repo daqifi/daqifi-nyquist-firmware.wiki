@@ -42,6 +42,11 @@
 | DIO:PORt:ENAble | Enables Digital Port | | SCPI_GPIOEnableSet |
 | DIO:PORt:ENAble? | Get Digital Port Enabled State | | SCPI_GPIOEnableGet |
 
+## PWM Commands
+| SCPI Command | Description | Example | Firmware Callback |
+| -- | -- | -- | -- |
+| PWM:CHannel:FREQuency | Sets the Frequency of a PWM channel (0,3,4,5,6,7) in Hz | PWM:CHannel:FREQuency 0,10000 | SCPI_PWMChannelFrequencySet |
+
 ## WiFi Commands
 | SCPI Command | Description | Example | Firmware Callback |
 | -- | -- | -- | -- |
