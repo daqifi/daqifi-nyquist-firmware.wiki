@@ -129,6 +129,14 @@
 | SYSTem:STReam:Stats? | Get run-time statistics for streaming task. | Send: <br> SYSTem:STReam:Stats? <br><br> Response: <br> \<USBOverflow\>,\<TCPOverflow&gt\>,\<DIOSampleListOverflow\>,\<AinSampleListOverflow\>r\n | | 
 | SYSTem:STReam:ClearStats | Clear all the run-time statistics for streaming task. | | |
 
+## SD Logging Commands
+| SCPI Command | Description | Example | Firmware Callback |
+| -- | -- | -- | -- |
+| SYSTem:STORage:SD:LOGging | Enable (1) or disable (0) logging to the SD card. | | SCPI_NotImplemented |
+| SYSTem:STORage:SD:LOGging? | Gets the current state of logging to the SD card. | | SCPI_NotImplemented |
+| SYSTem:STORage:SD:LIST? | Gets the available filenames from the SD card. | | SCPI_NotImplemented |
+| SYSTem:STORage:SD:GET | Transmits the logged data file from the SD card. | | SCPI_NotImplemented |
+
 ## FreeRTOS Commands
 | SCPI Command | Description | Example | Firmware Callback |
 | -- | -- | -- | -- |
