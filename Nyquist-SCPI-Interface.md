@@ -77,9 +77,10 @@
 | SYSTem:COMMunicate:LAN:HOST | | | SCPI_LANHostnameSet | 
 | SYSTem:COMMunicate:LAN:SSID? | | | SCPI_LANSsidGet | 
 | SYSTem:COMMunicate:LAN:SSID | | | SCPI_LANSsidSet | 
-| SYSTem:COMMunicate:LAN:AvSSIDScan | Scans for available SSIDs | | SCPI_LANAVSsidScan | 
-| SYSTem:COMMunicate:LAN:AvSSID? | Returns available SSIDs *Must use SYSTem:COMMunicate:LAN:AvSSIDScan before using this command | | SCPI_LANAVSsidGet | | SYSTem:COMMunicate:LAN:SECurity? | 0 = SECURITY_OPEN <br><strike>1 = SECURITY_WEP_40</strike> <br>~~2.1 = SECURITY_WEP_104~~ <br>3 = SECURITY_WPA_AUTO_WITH_PASS_PHRASE <br>~6 = SECURITY_WPS_PUSH_BUTTON~ <br>7 = SECURITY_WPS_PIN | | SCPI_LANSecurityGet | 
-| SYSTem:COMMunicate:LAN:SECurity | 0 = SECURITY_OPEN <br>1 = SECURITY_WEP_40 <br>2 = SECURITY_WEP_104 <br>3 = SECURITY_WPA_AUTO_WITH_PASS_PHRASE <br>6 = SECURITY_WPS_PUSH_BUTTON <br>7 = SECURITY_WPS_PIN | | SCPI_LANSecuritySet | 
+| SYSTem:COMMunicate:LAN:AvSSIDScan | Scans for available SSIDs | | SCPI_LANAVSsidScan |
+| SYSTem:COMMunicate:LAN:AvSSID? | Returns available SSIDs *Must use SYSTem:COMMunicate:LAN:AvSSIDScan before using this command | | SCPI_LANAVSsidGet |
+| SYSTem:COMMunicate:LAN:SECurity? | 0 = OPEN <br>~1 = WEP_40~ <br>~2 = WEP_104~ <br>3 = WPA_AUTO_WITH_PASS_PHRASE <br> ~4 = WPA_DEPRECATED~ <br>5 = 802_1X (future implementation) <br> 6 = 802_1X_MSCHAPV2 (future implementation) <br>~7 = WPS_PUSH_BUTTON~ <br>~8 = WPS_PIN~ <br>9 = 802_1X_TLS (future implementation) | | SCPI_LANSecurityGet | 
+| SYSTem:COMMunicate:LAN:SECurity | 0 = OPEN <br>~1 = WEP_40~ <br>~2 = WEP_104~ <br>3 = WPA_AUTO_WITH_PASS_PHRASE <br> ~4 = WPA_DEPRECATED~ <br>5 = 802_1X (future implementation) <br> 6 = 802_1X_MSCHAPV2 (future implementation) <br>~7 = WPS_PUSH_BUTTON~ <br>~8 = WPS_PIN~ <br>9 = 802_1X_TLS (future implementation)  | | SCPI_LANSecuritySet | 
 | SYSTem:COMMunicate:LAN:PASs | | | SCPI_LANPasskeySet | 
 | SYSTem:COMMunicate:LAN:PASSCHECK | | | SCPI_LANPasskeyCheck | 
 | SYSTem:COMMunicate:LAN:DISPlay | | | SCPI_NotImplemented | 
