@@ -133,10 +133,10 @@
 ## SD Logging Commands
 | SCPI Command | Description | Example | Firmware Callback |
 | -- | -- | -- | -- |
-| SYSTem:STORage:SD:LOGging | Enable (1) or disable (0) logging to the SD card. | | SCPI_NotImplemented |
-| SYSTem:STORage:SD:LOGging? | Gets the current state of logging to the SD card. | | SCPI_NotImplemented |
-| SYSTem:STORage:SD:LIST? | Gets the available filenames from the SD card. | | SCPI_NotImplemented |
-| SYSTem:STORage:SD:GET | Transmits the logged data file from the SD card. | | SCPI_NotImplemented |
+| SYSTem:STORage:SD:ENAble | Enable (1) or disable (0) logging to the SD card. <br> Lan must be disabled first to enable SD <br><br>**Example**<br><br>SYSTem:POWer:STATe 1<br>SYSTem:COMMunicate:LAN:ENAbled 0<br>SYSTem:COMMunicate:LAN:APPLY<br>SYSTem:STORage:SD:ENAble 1<br>SYSTem:STORage:SD:LOGging "sample.bin"<br>SYSTem:STReam:FORmat 1<br>ENAble:VOLTage:DC 0,1<br>SYSTem:StartStreamData 10<br>SYSTem:StopStreamData| | SCPI_StorageSDEnableSet|
+| SYSTem:STORage:SD:LOGging <"file name.bin">| File name in quotes, which will be created or appended if already existing | | SCPI_StorageSDLoggingSet|
+| SYSTem:STORage:SD:LIST? | Gets the available filenames from the SD card. | | SCPI_StorageSDListDir|
+| SYSTem:STORage:SD:GET <"file name.bin">| Transmits the logged data file from the SD card. | | SCPI_StorageSDGetData|
 
 ## FreeRTOS Commands
 | SCPI Command | Description | Example | Firmware Callback |
