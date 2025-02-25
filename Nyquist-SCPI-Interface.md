@@ -46,11 +46,11 @@
 | SCPI Command | Description | Example | Firmware Callback |
 | -- | -- | -- | -- |
 | PWM:CHannel:FREQuency | Sets the Frequency of a PWM channel (0,3,4,5,6,7) in Hz | PWM:CHannel:FREQuency 0,10000 | SCPI_PWMChannelFrequencySet |
-| PWM:CHannel:FREQuency? | Gets the PWM frequencty in Hz | | SCPI_PWMChannelFrequencyGet |
+| PWM:CHannel:FREQuency? | Gets the PWM frequencty in Hz. Parameter passed is the PWM channel number. | PWM:CHannel:FREQuency? 0 | SCPI_PWMChannelFrequencyGet |
 | PWM:CHannel:DUTY | Sets the duty cycle of a PWM channel in percentage | PWM:CHannel:DUTY 0,50 | SCPI_PWMChannelDUTYSet
-| PWM:CHannel:DUTY? | Gets the duty cycle of a PWM channel in percentage | | SCPI_PWMChannelDUTYGet
-| PWM:CHannel:ENable| Enable PWM in a particular channel | PWM:CHannel:ENable 0,1 (Enable PWM in channel 0), PWM:CHannel:ENable 0,0 (Disable PWM in channel 0) | SCPI_PWMChannelEnableSet
-| PWM:CHannel:ENable? | Check is PWM is enabled in a channel |  | SCPI_PWMChannelEnableGet
+| PWM:CHannel:DUTY? | Gets the duty cycle of a PWM channel in percentage. Parameter passed is the PWM channel number. | PWM:CHannel:DUTY? 0 | SCPI_PWMChannelDUTYGet
+| PWM:CHannel:ENable| Enable PWM in a particular channel. This command should be used everytime a new PWM channel needs to be used, before using commands like PWM:CHannel:FREQuency, and PWM:CHannel:DUTY. | PWM:CHannel:ENable 0,1 (Enable PWM in channel 0), PWM:CHannel:ENable 0,0 (Disable PWM in channel 0) | SCPI_PWMChannelEnableSet
+| PWM:CHannel:ENable? | Check is PWM is enabled in a channel. Parameter passed is the PWM channel number that needs to be checked. | PWM:CHannel:ENable? 0 | SCPI_PWMChannelEnableGet
 
 ## WiFi Commands
 | SCPI Command | Description | Example | Firmware Callback |
