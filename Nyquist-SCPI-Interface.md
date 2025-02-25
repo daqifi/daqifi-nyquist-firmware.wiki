@@ -35,12 +35,12 @@
 ## DIO Commands
 | SCPI Command | Description | Example | Firmware Callback |
 | -- | -- | -- | -- |
-| DIO:PORt:DIRection | Sets Digital Port Direction | | SCPI_GPIODirectionSet |
-| DIO:PORt:DIRection? | Gets Digital Port Direction | | SCPI_GPIODirectionGet |
-| DIO:PORt:STATe | | | SCPI_GPIOStateSet |
-| DIO:PORt:STATe? | | | SCPI_GPIOStateGet |
-| DIO:PORt:ENAble | Enables Digital Port | | SCPI_GPIOEnableSet |
-| DIO:PORt:ENAble? | Get Digital Port Enabled State | | SCPI_GPIOEnableGet |
+| DIO:PORt:DIRection | Sets Digital Port Direction. First parameter is the DIO number. Second parameter is for Direction, '0' for input and '1' for output. | DIO:PORt:DIRection 0,1 | SCPI_GPIODirectionSet |
+| DIO:PORt:DIRection? | Gets Digital Port Direction. Parameter passed is the DIO number whose Direction needs to be checked. | DIO:PORt:DIRection? 0 | SCPI_GPIODirectionGet |
+| DIO:PORt:STATe | Sets Digital Port State. First parameter is the DIO number. Second parameter is for State, '0' for LOW State and '1' for HIGH State. | DIO:PORt:STATe 0,1 | SCPI_GPIOStateSet |
+| DIO:PORt:STATe? | Gets Digital Port State. Parameter passed is the DIO number whose State needs to be checked. | DIO:PORt:STATe? 0 | SCPI_GPIOStateGet |
+| DIO:PORt:ENAble | Enables Digital Port. This command should be used everytime a new DIO needs to be used, before using commands like DIO:PORt:DIRection, and DIO:PORt:STATe. The parameter passed should be '1' to Enable the DIO port. | DIO:PORt:ENAble 1 | SCPI_GPIOEnableSet |
+| DIO:PORt:ENAble? | Gets Digital Port Enabled State. | DIO:PORt:ENAble? | SCPI_GPIOEnableGet |
 
 ## PWM Commands
 | SCPI Command | Description | Example | Firmware Callback |
