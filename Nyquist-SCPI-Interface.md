@@ -13,7 +13,7 @@
 | help| | | SCPI_Help | 
 | SYSTem:SYSInfoPB? | Returns protobuf message with board information - actual message fields are listed below this section. | | SCPI_SysInfoGet |
 | SYSTem:LOG? | | | SCPI_SysLogGet |
-| SYSTem:ECHO | Set echo for use with terminal/human readable. Default = 1. | SYSTem:ECHO 0 turns off echo. SYSTem:ECHO 1 turns on echo. | SCPI_SetEcho | | SYSTem:ECHO? | Get echo status. | | SCPI_GetEcho |
+| SYSTem:ECHO | Set echo for use with terminal/human readable. Default = 1. | SYSTem:ECHO -1 turns off all echoed characters. SYSTem:ECHO 0 turns off echo but leaves DAQiFi> prompt. SYSTem:ECHO 1 turns on echo.  | SCPI_SetEcho | | SYSTem:ECHO? | Get echo status. | | SCPI_GetEcho |
 | SYSTem:FORceBoot | Force bootloader. | | SCPI_ForceBootloader |
 | SYSTem:SERialNUMber? | | | SCPI_GetSerialNumber |
 | STATus:OPERation? | | | SCPI_NotImplemented | 
