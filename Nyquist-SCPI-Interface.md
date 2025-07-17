@@ -89,7 +89,7 @@
 | SYSTem:COMMunicate:LAN:SAVE | | | SCPI_LANSettingsSave | 
 | SYSTem:COMMunicate:LAN:FACRESET | | | SCPI_LANSettingsFactoryLoad | 
 | SYSTem:COMMunicate:LAN:CLEAR | | | SCPI_LANSettingsClear |
-| SYSTem:COMMUnicate:LAN:FWUpdate | Sets the serial interface to transparent mode bypassing the scpi interface to update thw winc firmware.<br><br>_**Command Sequence to enter WINC Fw update mode:**_<br>1. SYSTem:POWer:STATe 1 _(Skip if already powered up)_<br>2. SYSTem:COMMUnicate:LAN:FWUpdate <br>3. SYSTem:COMMUnicate:LAN:APPLY <br><br>_**Command Sequence to enter WINC Fw update mode:**_<br>1. SYSTem:USB:SetTransparentMode 0<br>2. SYSTem:COMMunicate:LAN:ENabled 1<br>3. SYSTem:COMMUnicate:LAN:APPLY | | |
+| SYSTem:COMMUnicate:LAN:FWUpdate | Sets the serial interface to transparent mode, bypassing the SCPI interface to update the WINC firmware.<br><br>_**Command Sequence to enter WINC FW update mode:**_<br>1. SYSTem:POWer:STATe 1 _<br>2. SYSTem:COMMUnicate:LAN:FWUpdate <br>3. SYSTem:COMMUnicate:LAN:APPLY <br><br>_**Command Sequence to exit WINC Fw update mode:**_<br>1. SYSTem:USB:SetTransparentMode 0<br>2. SYSTem:COMMunicate:LAN:ENabled 1<br>3. SYSTem:COMMUnicate:LAN:APPLY | | |
 ## ADC Commands
 | SCPI Command | Description | Example | Firmware Callback |
 | -- | -- | -- | -- |
