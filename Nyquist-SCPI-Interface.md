@@ -9,7 +9,7 @@
 ## System Commands
 | SCPI Command | Description | Example | Firmware Callback |
 | -- | -- | -- | -- |
-| SYSTem:REboot | Reboots the device immediately | SYSTem:REboot | SCPI_Reset | 
+| SYSTem:REboot | Reboots the device immediately. Returns "System reset initiated" before restarting | SYSTem:REboot | SCPI_Reset | 
 | help | Display available SCPI commands | help | SCPI_Help | 
 | SYSTem:SYSInfoPB? | Returns protobuf message with board information - actual message fields are listed below this section | SYSTem:SYSInfoPB? | SCPI_SysInfoGet |
 | SYSTem:INFo? | Get human-readable system information including detailed power state names (STANDBY, POWERED_UP, etc.), battery voltage, charge state, network config, and system status | SYSTem:INFo? | SCPI_SystemInfo |
