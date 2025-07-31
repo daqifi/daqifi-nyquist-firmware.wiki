@@ -70,26 +70,26 @@
 | SYSTem:COMMunicate:LAN:MASK | Set subnet mask | SYSTem:COMMunicate:LAN:MASK "255.255.255.0" | SCPI_LANMaskSet | 
 | SYSTem:COMMunicate:LAN:GATEway? | Get gateway IP address | SYSTem:COMMunicate:LAN:GATEway? | SCPI_LANGatewayGet | 
 | SYSTem:COMMunicate:LAN:GATEway | Set gateway IP address | SYSTem:COMMunicate:LAN:GATEway "192.168.1.1" | SCPI_LANGatewaySet | 
-| SYSTem:COMMunicate:LAN:IPV6? | Get IPv6 support status (not implemented - returns error -113 "Undefined header") | - | SCPI_NotImplemented |
-| SYSTem:COMMunicate:LAN:IPV6 | Set IPv6 support (not implemented - returns error -113 "Undefined header") | - | SCPI_NotImplemented |
-| SYSTem:COMMunicate:LAN:DNS1? | Get primary DNS server (not implemented - returns error -113 "Undefined header") | - | SCPI_NotImplemented |
-| SYSTem:COMMunicate:LAN:DNS1 | Set primary DNS server (not implemented - returns "Not Implemented!") | - | SCPI_NotImplemented |
-| SYSTem:COMMunicate:LAN:DNS2? | Get secondary DNS server (not implemented - returns "Not Implemented!") | - | SCPI_NotImplemented | 
-| SYSTem:COMMunicate:LAN:DNS2 | Set secondary DNS server (not implemented - returns "Not Implemented!") | - | SCPI_NotImplemented | 
+| SYSTem:COMMunicate:LAN:IPV6? | Get IPv6 support status (not implemented) | - | SCPI_NotImplemented |
+| SYSTem:COMMunicate:LAN:IPV6 | Set IPv6 support (not implemented) | - | SCPI_NotImplemented |
+| SYSTem:COMMunicate:LAN:DNS1? | Get primary DNS server (not implemented) | - | SCPI_NotImplemented |
+| SYSTem:COMMunicate:LAN:DNS1 | Set primary DNS server (not implemented) | - | SCPI_NotImplemented |
+| SYSTem:COMMunicate:LAN:DNS2? | Get secondary DNS server (not implemented) | - | SCPI_NotImplemented | 
+| SYSTem:COMMunicate:LAN:DNS2 | Set secondary DNS server (not implemented) | - | SCPI_NotImplemented | 
 | SYSTem:COMMunicate:LAN:MAC? | Get device MAC address | SYSTem:COMMunicate:LAN:MAC? | SCPI_LANMacGet | 
-| SYSTem:COMMunicate:LAN:MAC | Set custom MAC address (not implemented - returns "Not Implemented!") | - | SCPI_NotImplemented | 
-| SYSTem:COMMunicate:LAN:CONnected? | Check if WiFi is connected (not implemented - returns "Not Implemented!") | - | SCPI_NotImplemented | 
+| SYSTem:COMMunicate:LAN:MAC | Set custom MAC address (not implemented) | - | SCPI_NotImplemented | 
+| SYSTem:COMMunicate:LAN:CONnected? | Check if WiFi is connected (not implemented) | - | SCPI_NotImplemented | 
 | SYSTem:COMMunicate:LAN:HOST? | Get device hostname | SYSTem:COMMunicate:LAN:HOST? | SCPI_LANHostnameGet | 
-| SYSTem:COMMunicate:LAN:HOST | Set device hostname (not implemented - returns "Not Implemented!") | - | SCPI_NotImplemented | 
+| SYSTem:COMMunicate:LAN:HOST | Set device hostname (not implemented) | - | SCPI_NotImplemented | 
 | SYSTem:COMMunicate:LAN:SSID? | Get WiFi SSID | SYSTem:COMMunicate:LAN:SSID? | SCPI_LANSsidGet | 
 | SYSTem:COMMunicate:LAN:SSID | Set WiFi SSID to connect to | SYSTem:COMMunicate:LAN:SSID "MyNetwork" | SCPI_LANSsidSet |
-| SYSTem:COMMunicate:LAN:AvSSIDScan | Scan for available WiFi networks (not implemented - returns error -113 "Undefined header") | - | SCPI_NotImplemented |
-| SYSTem:COMMunicate:LAN:AvSSID? | Get list of available WiFi networks from scan (not implemented - returns error -113 "Undefined header") | - | SCPI_NotImplemented | 
+| SYSTem:COMMunicate:LAN:AvSSIDScan | Scan for available WiFi networks (not implemented) | - | SCPI_NotImplemented |
+| SYSTem:COMMunicate:LAN:AvSSID? | Get list of available WiFi networks from scan (not implemented) | - | SCPI_NotImplemented | 
 | SYSTem:COMMunicate:LAN:SECurity? | Get security type: 0 = OPEN, 3 = WPA_AUTO_WITH_PASS_PHRASE<br>(Other options deprecated or not implemented) | SYSTem:COMMunicate:LAN:SECurity? | SCPI_LANSecurityGet | 
 | SYSTem:COMMunicate:LAN:SECurity | Set security type: 0 = OPEN, 3 = WPA/WPA2 | SYSTem:COMMunicate:LAN:SECurity 3 | SCPI_LANSecuritySet | 
 | SYSTem:COMMunicate:LAN:PASs | Set WiFi password/passphrase | SYSTem:COMMunicate:LAN:PASs "MyPassword123" | SCPI_LANPasskeySet | 
-| SYSTem:COMMunicate:LAN:PASSCHECK? | Check if WiFi password is set (returns 1 if set, 0 if not). **Note:** Command returns "Missing parameter" error - actual usage unclear | SYSTem:COMMunicate:LAN:PASSCHECK? | SCPI_LANPasskeyGet | 
-| SYSTem:COMMunicate:LAN:DISPlay | Display network settings (not implemented - returns "Not Implemented!") | - | SCPI_NotImplemented | 
+| SYSTem:COMMunicate:LAN:PASSCHECK? | Check if WiFi password is set (returns 1 if set, 0 if not) | SYSTem:COMMunicate:LAN:PASSCHECK? | SCPI_LANPasskeyGet | 
+| SYSTem:COMMunicate:LAN:DISPlay | Display network settings (not implemented) | - | SCPI_NotImplemented | 
 | SYSTem:COMMunicate:LAN:APPLY | Apply WiFi settings to device (required after changes) | SYSTem:COMMunicate:LAN:APPLY | SCPI_LANSettingsApply | 
 | SYSTem:COMMunicate:LAN:LOAD | Load WiFi settings from NVM | SYSTem:COMMunicate:LAN:LOAD | SCPI_LANSettingsLoad | 
 | SYSTem:COMMunicate:LAN:SAVE | Save current WiFi settings to NVM | SYSTem:COMMunicate:LAN:SAVE | SCPI_LANSettingsSave | 
@@ -100,14 +100,14 @@
 ### WiFi Command Notes
 
 **Not Implemented Commands:**
-- IPv6 support (`IPV6?`, `IPV6`) - returns error -113 "Undefined header"
-- DNS server configuration (`DNS1?`, `DNS1`, `DNS2?`, `DNS2`) - DNS1? returns error -113, others return "Not Implemented!"
-- MAC address modification (`MAC` set) - returns "Not Implemented!"
-- Hostname modification (`HOST` set) - returns "Not Implemented!"
-- SSID scanning (`AvSSIDScan`, `AvSSID?`) - returns error -113 "Undefined header"
-- Connection status query (`CONnected?`) - returns "Not Implemented!"
-- Display settings (`DISPlay`) - returns "Not Implemented!"
-- Password check (`PASSCHECK?`) - returns "Missing parameter" error, usage unclear
+- IPv6 support (`IPV6?`, `IPV6`)
+- DNS server configuration (`DNS1?`, `DNS1`, `DNS2?`, `DNS2`)
+- MAC address modification (`MAC` set)
+- Hostname modification (`HOST` set)
+- SSID scanning (`AvSSIDScan`, `AvSSID?`)
+- Connection status query (`CONnected?`)
+- Display settings (`DISPlay`)
+- Password check (`PASSCHECK?`) - usage unclear
 
 **Working Commands:**
 - Enable/disable WiFi (`ENAbled` get/set)
