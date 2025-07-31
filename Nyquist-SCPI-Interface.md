@@ -83,7 +83,7 @@
 | SYSTem:COMMunicate:LAN:SECurity? | Get security type: 0 = OPEN, 3 = WPA_AUTO_WITH_PASS_PHRASE<br>(Other options deprecated or not implemented) | SYSTem:COMMunicate:LAN:SECurity? | SCPI_LANSecurityGet | 
 | SYSTem:COMMunicate:LAN:SECurity | Set security type: 0 = OPEN, 3 = WPA/WPA2 | SYSTem:COMMunicate:LAN:SECurity 3 | SCPI_LANSecuritySet | 
 | SYSTem:COMMunicate:LAN:PASs | Set WiFi password/passphrase | SYSTem:COMMunicate:LAN:PASs "MyPassword123" | SCPI_LANPasskeySet | 
-| SYSTem:COMMunicate:LAN:PASSCHECK | Verify WiFi password format is valid | SYSTem:COMMunicate:LAN:PASSCHECK | SCPI_LANPasskeyCheck | 
+| SYSTem:COMMunicate:LAN:PASSCHECK? | Check if WiFi password is set (returns 1 if set, 0 if not) | SYSTem:COMMunicate:LAN:PASSCHECK? | SCPI_LANPasskeyGet | 
 | SYSTem:COMMunicate:LAN:DISPlay | Display network settings (not implemented) | SYSTem:COMMunicate:LAN:DISPlay | SCPI_NotImplemented | 
 | SYSTem:COMMunicate:LAN:APPLY | Apply WiFi settings to device (required after changes) | SYSTem:COMMunicate:LAN:APPLY | SCPI_LANSettingsApply | 
 | SYSTem:COMMunicate:LAN:LOAD | Load WiFi settings from NVM | SYSTem:COMMunicate:LAN:LOAD | SCPI_LANSettingsLoad | 
