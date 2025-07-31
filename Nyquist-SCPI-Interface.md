@@ -16,7 +16,7 @@
 | SYSTem:LOG? | Get system log entries | SYSTem:LOG? | SCPI_SysLogGet |
 | SYSTem:ECHO | Set echo for use with terminal/human readable. Default = 1. | SYSTem:ECHO -1 turns off all echoed characters. SYSTem:ECHO 0 turns off echo but leaves DAQiFi> prompt. SYSTem:ECHO 1 turns on echo.  | SCPI_SetEcho | | SYSTem:ECHO? | Get echo status | SYSTem:ECHO? | SCPI_GetEcho |
 | SYSTem:FORceBoot | Force device to enter bootloader mode for firmware updates | SYSTem:FORceBoot | SCPI_ForceBootloader |
-| SYSTem:SERialNUMber? | Get device serial number as 16-character hex string | SYSTem:SERialNUMber? | SCPI_GetSerialNumber |
+| SYSTem:SERialNUMber? | Get device serial number in SCPI hex format (#H prefix followed by 16 hex digits) | SYSTem:SERialNUMber? | SCPI_GetSerialNumber |
 | SYSTem:USB:SetTransparentMode | Set USB transparent mode for WINC1500 firmware updates (0=SCPI mode, 1=transparent mode) | SYSTem:USB:SetTransparentMode 0 | SCPI_UsbSetTransparentMode |
 | STATus:OPERation? | | | SCPI_NotImplemented | 
 | STATus:OPERation:EVENt? | | | SCPI_NotImplemented | 
