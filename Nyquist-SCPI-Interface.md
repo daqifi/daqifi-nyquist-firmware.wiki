@@ -70,21 +70,26 @@
 | SYSTem:COMMunicate:LAN:MASK | Set subnet mask | SYSTem:COMMunicate:LAN:MASK "255.255.255.0" | SCPI_LANMaskSet | 
 | SYSTem:COMMunicate:LAN:GATEway? | Get gateway IP address | SYSTem:COMMunicate:LAN:GATEway? | SCPI_LANGatewayGet | 
 | SYSTem:COMMunicate:LAN:GATEway | Set gateway IP address | SYSTem:COMMunicate:LAN:GATEway "192.168.1.1" | SCPI_LANGatewaySet | 
-| SYSTem:COMMunicate:LAN:DNS1 | Set primary DNS server (not implemented) | - | SCPI_NotImplemented | 
-| SYSTem:COMMunicate:LAN:DNS2? | Get secondary DNS server (not implemented) | - | SCPI_NotImplemented | 
-| SYSTem:COMMunicate:LAN:DNS2 | Set secondary DNS server (not implemented) | - | SCPI_NotImplemented | 
+| SYSTem:COMMunicate:LAN:IPV6? | Get IPv6 support status (not implemented - returns error -113 "Undefined header") | - | SCPI_NotImplemented |
+| SYSTem:COMMunicate:LAN:IPV6 | Set IPv6 support (not implemented - returns error -113 "Undefined header") | - | SCPI_NotImplemented |
+| SYSTem:COMMunicate:LAN:DNS1? | Get primary DNS server (not implemented - returns error -113 "Undefined header") | - | SCPI_NotImplemented |
+| SYSTem:COMMunicate:LAN:DNS1 | Set primary DNS server (not implemented - returns "Not Implemented!") | - | SCPI_NotImplemented |
+| SYSTem:COMMunicate:LAN:DNS2? | Get secondary DNS server (not implemented - returns "Not Implemented!") | - | SCPI_NotImplemented | 
+| SYSTem:COMMunicate:LAN:DNS2 | Set secondary DNS server (not implemented - returns "Not Implemented!") | - | SCPI_NotImplemented | 
 | SYSTem:COMMunicate:LAN:MAC? | Get device MAC address | SYSTem:COMMunicate:LAN:MAC? | SCPI_LANMacGet | 
-| SYSTem:COMMunicate:LAN:MAC | Set custom MAC address (not implemented) | - | SCPI_NotImplemented | 
-| SYSTem:COMMunicate:LAN:CONnected? | Check if WiFi is connected (not implemented) | SYSTem:COMMunicate:LAN:CONnected? | SCPI_NotImplemented | 
+| SYSTem:COMMunicate:LAN:MAC | Set custom MAC address (not implemented - returns "Not Implemented!") | - | SCPI_NotImplemented | 
+| SYSTem:COMMunicate:LAN:CONnected? | Check if WiFi is connected (not implemented - returns "Not Implemented!") | - | SCPI_NotImplemented | 
 | SYSTem:COMMunicate:LAN:HOST? | Get device hostname | SYSTem:COMMunicate:LAN:HOST? | SCPI_LANHostnameGet | 
-| SYSTem:COMMunicate:LAN:HOST | Set device hostname (not implemented) | - | SCPI_NotImplemented | 
+| SYSTem:COMMunicate:LAN:HOST | Set device hostname (not implemented - returns "Not Implemented!") | - | SCPI_NotImplemented | 
 | SYSTem:COMMunicate:LAN:SSID? | Get WiFi SSID | SYSTem:COMMunicate:LAN:SSID? | SCPI_LANSsidGet | 
-| SYSTem:COMMunicate:LAN:SSID | Set WiFi SSID to connect to | SYSTem:COMMunicate:LAN:SSID "MyNetwork" | SCPI_LANSsidSet | 
+| SYSTem:COMMunicate:LAN:SSID | Set WiFi SSID to connect to | SYSTem:COMMunicate:LAN:SSID "MyNetwork" | SCPI_LANSsidSet |
+| SYSTem:COMMunicate:LAN:AvSSIDScan | Scan for available WiFi networks (not implemented - returns error -113 "Undefined header") | - | SCPI_NotImplemented |
+| SYSTem:COMMunicate:LAN:AvSSID? | Get list of available WiFi networks from scan (not implemented - returns error -113 "Undefined header") | - | SCPI_NotImplemented | 
 | SYSTem:COMMunicate:LAN:SECurity? | Get security type: 0 = OPEN, 3 = WPA_AUTO_WITH_PASS_PHRASE<br>(Other options deprecated or not implemented) | SYSTem:COMMunicate:LAN:SECurity? | SCPI_LANSecurityGet | 
 | SYSTem:COMMunicate:LAN:SECurity | Set security type: 0 = OPEN, 3 = WPA/WPA2 | SYSTem:COMMunicate:LAN:SECurity 3 | SCPI_LANSecuritySet | 
 | SYSTem:COMMunicate:LAN:PASs | Set WiFi password/passphrase | SYSTem:COMMunicate:LAN:PASs "MyPassword123" | SCPI_LANPasskeySet | 
-| SYSTem:COMMunicate:LAN:PASSCHECK? | Check if WiFi password is set (returns 1 if set, 0 if not) | SYSTem:COMMunicate:LAN:PASSCHECK? | SCPI_LANPasskeyGet | 
-| SYSTem:COMMunicate:LAN:DISPlay | Display network settings (not implemented) | SYSTem:COMMunicate:LAN:DISPlay | SCPI_NotImplemented | 
+| SYSTem:COMMunicate:LAN:PASSCHECK? | Check if WiFi password is set (returns 1 if set, 0 if not). **Note:** Command returns "Missing parameter" error - actual usage unclear | SYSTem:COMMunicate:LAN:PASSCHECK? | SCPI_LANPasskeyGet | 
+| SYSTem:COMMunicate:LAN:DISPlay | Display network settings (not implemented - returns "Not Implemented!") | - | SCPI_NotImplemented | 
 | SYSTem:COMMunicate:LAN:APPLY | Apply WiFi settings to device (required after changes) | SYSTem:COMMunicate:LAN:APPLY | SCPI_LANSettingsApply | 
 | SYSTem:COMMunicate:LAN:LOAD | Load WiFi settings from NVM | SYSTem:COMMunicate:LAN:LOAD | SCPI_LANSettingsLoad | 
 | SYSTem:COMMunicate:LAN:SAVE | Save current WiFi settings to NVM | SYSTem:COMMunicate:LAN:SAVE | SCPI_LANSettingsSave | 
@@ -93,12 +98,33 @@
 | SYSTem:COMMUnicate:LAN:FWUpdate | Sets the serial interface to transparent mode for WINC1500 WiFi module firmware updates, bypassing the SCPI interface.<br><br>**Command Sequence to enter WINC FW update mode:**<br>1. SYSTem:POWer:STATe 1 <br>2. SYSTem:COMMUnicate:LAN:FWUpdate <br>3. SYSTem:COMMUnicate:LAN:APPLY <br><br>**Now, flash using the MCHP winc_flash_tool.cmd**<br><br>**Command Sequence to exit WINC FW update mode:**<br>1. SYSTem:USB:SetTransparentMode 0<br>2. SYSTem:COMMunicate:LAN:ENabled 1<br>3. SYSTem:COMMUnicate:LAN:APPLY<br><br>**Note:** This uses the same transparent mode functionality as SYSTem:USB:SetTransparentMode | | |
 
 ### WiFi Command Notes
-- IPv6 commands are not implemented
-- DNS server configuration is not implemented
-- MAC address modification is not implemented  
-- Hostname modification is not implemented
-- SSID scanning commands are not implemented
-- Connection status query is not implemented
+
+**Not Implemented Commands:**
+- IPv6 support (`IPV6?`, `IPV6`) - returns error -113 "Undefined header"
+- DNS server configuration (`DNS1?`, `DNS1`, `DNS2?`, `DNS2`) - DNS1? returns error -113, others return "Not Implemented!"
+- MAC address modification (`MAC` set) - returns "Not Implemented!"
+- Hostname modification (`HOST` set) - returns "Not Implemented!"
+- SSID scanning (`AvSSIDScan`, `AvSSID?`) - returns error -113 "Undefined header"
+- Connection status query (`CONnected?`) - returns "Not Implemented!"
+- Display settings (`DISPlay`) - returns "Not Implemented!"
+- Password check (`PASSCHECK?`) - returns "Missing parameter" error, usage unclear
+
+**Working Commands:**
+- Enable/disable WiFi (`ENAbled` get/set)
+- Network type (`NETType` get/set) - supports Infrastructure (1) and Soft AP (4)
+- IP configuration (`ADDRess`, `MASK`, `GATEway` - all support get/set)
+- MAC address read-only (`MAC?` - returns 00:00:00:00:00:00)
+- Hostname read-only (`HOST?` - returns "NYQUIST1")
+- SSID configuration (`SSID` get/set)
+- Security settings (`SECurity` get/set) - supports Open (0) and WPA (3)
+- Password setting (`PASs` set only)
+- Settings management (`APPLY`, `SAVE`, `LOAD`, `FACRESET`, `CLEAR`)
+
+**Important Notes:**
+- The device creates an open WiFi access point by default with SSID "DAQiFi"
+- WiFi must be enabled (`ENAbled 1`) and applied (`APPLY`) for changes to take effect
+- Settings must be saved (`SAVE`) to persist across power cycles
+- The device must be in POWERED_UP state (power state 1) for WiFi to operate
 ## ADC Commands
 | SCPI Command | Description | Example | Firmware Callback |
 | -- | -- | -- | -- |
@@ -175,14 +201,17 @@ SYSTem:POWer:STATe 0
 SYSTem:COMMunicate:LAN:SSID "MyNetwork"
 SYSTem:COMMunicate:LAN:SECurity 3
 SYSTem:COMMunicate:LAN:PASs "MyPassword123"
+SYSTem:COMMunicate:LAN:NETType 1
 SYSTem:COMMunicate:LAN:APPLY
 
 # Save settings to NVM
 SYSTem:COMMunicate:LAN:SAVE
 
-# Scan for available networks
-SYSTem:COMMunicate:LAN:AvSSIDScan
-SYSTem:COMMunicate:LAN:AvSSID?
+# Configure as Access Point
+SYSTem:COMMunicate:LAN:NETType 4
+SYSTem:COMMunicate:LAN:SSID "DAQiFi-AP"
+SYSTem:COMMunicate:LAN:SECurity 0
+SYSTem:COMMunicate:LAN:APPLY
 ```
 
 ### ADC Data Acquisition
