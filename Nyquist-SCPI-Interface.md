@@ -12,10 +12,12 @@
 | SYSTem:REboot | Reboots device. | | SCPI_Reset | 
 | help| | | SCPI_Help | 
 | SYSTem:SYSInfoPB? | Returns protobuf message with board information - actual message fields are listed below this section. | | SCPI_SysInfoGet |
+| SYSTem:INFo? | Get human-readable system information including detailed power state names (STANDBY, POWERED_UP, etc.), battery voltage, charge state, network config, and system status | | SCPI_SystemInfo |
 | SYSTem:LOG? | | | SCPI_SysLogGet |
 | SYSTem:ECHO | Set echo for use with terminal/human readable. Default = 1. | SYSTem:ECHO -1 turns off all echoed characters. SYSTem:ECHO 0 turns off echo but leaves DAQiFi> prompt. SYSTem:ECHO 1 turns on echo.  | SCPI_SetEcho | | SYSTem:ECHO? | Get echo status. | | SCPI_GetEcho |
 | SYSTem:FORceBoot | Force bootloader. | | SCPI_ForceBootloader |
 | SYSTem:SERialNUMber? | | | SCPI_GetSerialNumber |
+| SYSTem:USB:SetTransparentMode | Set USB transparent mode for WINC1500 firmware updates (0=SCPI mode, 1=transparent mode) | SYSTem:USB:SetTransparentMode 0 | SCPI_UsbSetTransparentMode |
 | STATus:OPERation? | | | SCPI_NotImplemented | 
 | STATus:OPERation:EVENt? | | | SCPI_NotImplemented | 
 | STATus:OPERation:CONDition? | | | SCPI_NotImplemented | 
@@ -27,10 +29,13 @@
 ## Power Commands
 | SCPI Command | Description | Example | Firmware Callback |
 | -- | -- | -- | -- |
-| SYSTem:BAT:STAT? | | | SCPI_BatteryStatusGet |
-| SYSTem:BAT:LEVel? | | | SCPI_BatteryLevelGet |
-| SYSTem:POWer:STATe? | | | SCPI_GetPowerState |
-| SYSTem:POWer:STATe | | | SCPI_SetPowerState |
+| SYSTem:BAT:STATus? | Get external power source type (0=none, 1=unknown, 2=1A charger, 3=2A charger, 4=USB 100mA, 5=USB 500mA) NOTE: Misnamed - returns power source, not battery status | | SCPI_BatteryStatusGet |
+| SYSTem:BAT:LEVel? | Get battery charge level percentage (0-100) | | SCPI_BatteryLevelGet |
+| SYSTem:POWer:STATe? | Get power state. Returns binary values:<br>• **0** = STANDBY (device in low-power mode)<br>&nbsp;&nbsp;- On USB power: MCU remains on, 3.3V rail enabled<br>&nbsp;&nbsp;- On battery power: MCU powers off to save battery<br>• **1** = POWERED (device fully operational)<br>&nbsp;&nbsp;- Maps to internal states POWERED_UP or POWERED_UP_EXT_DOWN<br>&nbsp;&nbsp;- All systems operational, ADC readings valid<br><br>Device automatically manages 3.3V rail to prevent power loss on USB disconnect | | SCPI_GetPowerState |
+| SYSTem:POWer:STATe | Set power state:<br>• **0** = STANDBY (low-power mode)<br>• **1** = POWERED (fully operational) | SYSTem:POWer:STATe 1 | SCPI_SetPowerState |
+| SYSTem:POWer:OTG? | Get OTG boost mode status (0=off, 1=on) | | SCPI_GetOTGMode |
+| SYSTem:POWer:OTG | Set OTG boost mode:<br>• **0** = Disable OTG<br>• **1** = Enable battery boost operation<br><br>**Notes:**<br>• OTG provides 5V output from battery<br>• Cannot be enabled while USB is connected<br>• Disable when no longer needed to save battery | SYSTem:POWer:OTG 1 | SCPI_SetOTGMode |
+| SYSTem:FORce5V5POWer:STATe | Force enable/disable external 5V supply (overrides automatic control) | SYSTem:FORce5V5POWer:STATe 1 | SCPI_Force5v5PowerStateSet |
 
 ## DIO Commands
 | SCPI Command | Description | Example | Firmware Callback |
@@ -89,7 +94,7 @@
 | SYSTem:COMMunicate:LAN:SAVE | | | SCPI_LANSettingsSave | 
 | SYSTem:COMMunicate:LAN:FACRESET | | | SCPI_LANSettingsFactoryLoad | 
 | SYSTem:COMMunicate:LAN:CLEAR | | | SCPI_LANSettingsClear |
-| SYSTem:COMMUnicate:LAN:FWUpdate | Sets the serial interface to transparent mode, bypassing the SCPI interface to update the WINC firmware.<br><br>**Command Sequence to enter WINC FW update mode:**<br>1. SYSTem:POWer:STATe 1 <br>2. SYSTem:COMMUnicate:LAN:FWUpdate <br>3. SYSTem:COMMUnicate:LAN:APPLY <br><br>**Now, flash using the MCHP winc_flash_tool.cmd**<br><br>**Command Sequence to exit WINC Fw update mode:**<br>1. SYSTem:USB:SetTransparentMode 0<br>2. SYSTem:COMMunicate:LAN:ENabled 1<br>3. SYSTem:COMMUnicate:LAN:APPLY | | |
+| SYSTem:COMMUnicate:LAN:FWUpdate | Sets the serial interface to transparent mode for WINC1500 WiFi module firmware updates, bypassing the SCPI interface.<br><br>**Command Sequence to enter WINC FW update mode:**<br>1. SYSTem:POWer:STATe 1 <br>2. SYSTem:COMMUnicate:LAN:FWUpdate <br>3. SYSTem:COMMUnicate:LAN:APPLY <br><br>**Now, flash using the MCHP winc_flash_tool.cmd**<br><br>**Command Sequence to exit WINC FW update mode:**<br>1. SYSTem:USB:SetTransparentMode 0<br>2. SYSTem:COMMunicate:LAN:ENabled 1<br>3. SYSTem:COMMUnicate:LAN:APPLY<br><br>**Note:** This uses the same transparent mode functionality as SYSTem:USB:SetTransparentMode | | |
 ## ADC Commands
 | SCPI Command | Description | Example | Firmware Callback |
 | -- | -- | -- | -- |
@@ -141,4 +146,6 @@
 ## FreeRTOS Commands
 | SCPI Command | Description | Example | Firmware Callback |
 | -- | -- | -- | -- |
-| SYSTem:OS:Stats? | Get FreeRTOS run-time statistics. | Send: <br> SYSTem:OS:Stats? <br><br> Response: <br> \<Run Time Stats\>\r\n <br><br> \<Run Time Stats\> is a human readable (ASCII) table that shows the amount of time each task has spent in the Running state (how much CPU time each task has consumed). The data is provided as both an absolute and a percentage value. | | 
+| SYSTem:OS:Stats? | Get FreeRTOS run-time statistics. | Send: <br> SYSTem:OS:Stats? <br><br> Response: <br> \<Run Time Stats\>\r\n <br><br> \<Run Time Stats\> is a human readable (ASCII) table that shows the amount of time each task has spent in the Running state (how much CPU time each task has consumed). The data is provided as both an absolute and a percentage value. | |
+
+ 
