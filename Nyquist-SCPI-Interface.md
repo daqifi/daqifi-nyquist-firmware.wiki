@@ -55,7 +55,7 @@
 | PWM:CHannel:DUTY | Sets the duty cycle of a PWM channel in percentage | PWM:CHannel:DUTY 0,50 | SCPI_PWMChannelDUTYSet |
 | PWM:CHannel:DUTY? | Gets the duty cycle of a PWM channel in percentage. Parameter passed is the PWM channel number. | PWM:CHannel:DUTY? 0 | SCPI_PWMChannelDUTYGet |
 | PWM:CHannel:ENable| Enable PWM in a particular channel. This command should be used everytime a new PWM channel needs to be used, before using commands like PWM:CHannel:FREQuency, and PWM:CHannel:DUTY. | PWM:CHannel:ENable 0,1 (Enable PWM in channel 0)<br>PWM:CHannel:ENable 0,0 (Disable PWM in channel 0) | SCPI_PWMChannelEnableSet |
-| PWM:CHannel:ENable? | Check is PWM is enabled in a channel. Parameter passed is the PWM channel number that needs to be checked. | PWM:CHannel:ENable? 0 | SCPI_PWMChannelEnableGet |
+| PWM:CHannel:ENable? | Check if PWM is enabled in a channel. Parameter passed is the PWM channel number that needs to be checked. | PWM:CHannel:ENable? 0 | SCPI_PWMChannelEnableGet |
 
 ## WiFi Commands
 | SCPI Command | Description | Example | Firmware Callback |
@@ -64,27 +64,22 @@
 | SYSTem:COMMunicate:LAN:ENAbled | Enable or disable WiFi (0=disable, 1=enable) | SYSTem:COMMunicate:LAN:ENAbled 1 | SCPI_LANEnabledSet |
 | SYSTem:COMMunicate:LAN:NETType? | Get network type: 1 = NETWORK_TYPE_INFRASTRUCTURE <br>4 = NETWORK_TYPE_SOFT_AP | SYSTem:COMMunicate:LAN:NETType? | SCPI_LANNetTypeGet |
 | SYSTem:COMMunicate:LAN:NETType | Set network type: 1 = Infrastructure (connect to router) <br>4 = Soft AP (device creates access point) | SYSTem:COMMunicate:LAN:NETType 1 | SCPI_LANNetTypeSet |
-| SYSTem:COMMunicate:LAN:IPV6? | Get IPv6 enabled status | SYSTem:COMMunicate:LAN:IPV6? | SCPI_LANIpv6Get |
-| SYSTem:COMMunicate:LAN:IPV6 | Enable/disable IPv6 support | SYSTem:COMMunicate:LAN:IPV6 0 | SCPI_LANIpv6Set |
 | SYSTem:COMMunicate:LAN:ADDRess? | Get device IP address | SYSTem:COMMunicate:LAN:ADDRess? | SCPI_LANAddrGet | 
 | SYSTem:COMMunicate:LAN:ADDRess | Set device IP address | SYSTem:COMMunicate:LAN:ADDRess "192.168.1.100" | SCPI_LANAddrSet | 
 | SYSTem:COMMunicate:LAN:MASK? | Get subnet mask | SYSTem:COMMunicate:LAN:MASK? | SCPI_LANMaskGet | 
 | SYSTem:COMMunicate:LAN:MASK | Set subnet mask | SYSTem:COMMunicate:LAN:MASK "255.255.255.0" | SCPI_LANMaskSet | 
 | SYSTem:COMMunicate:LAN:GATEway? | Get gateway IP address | SYSTem:COMMunicate:LAN:GATEway? | SCPI_LANGatewayGet | 
 | SYSTem:COMMunicate:LAN:GATEway | Set gateway IP address | SYSTem:COMMunicate:LAN:GATEway "192.168.1.1" | SCPI_LANGatewaySet | 
-| SYSTem:COMMunicate:LAN:DNS1? | Get primary DNS server address | SYSTem:COMMunicate:LAN:DNS1? | SCPI_LANDns1Get | 
-| SYSTem:COMMunicate:LAN:DNS1 | Set primary DNS server address | SYSTem:COMMunicate:LAN:DNS1 "8.8.8.8" | SCPI_LANDns1Set | 
-| SYSTem:COMMunicate:LAN:DNS2? | Get secondary DNS server address | SYSTem:COMMunicate:LAN:DNS2? | SCPI_LANDns2Get | 
-| SYSTem:COMMunicate:LAN:DNS2 | Set secondary DNS server address | SYSTem:COMMunicate:LAN:DNS2 "8.8.4.4" | SCPI_LANDns2Set | 
+| SYSTem:COMMunicate:LAN:DNS1 | Set primary DNS server (not implemented) | - | SCPI_NotImplemented | 
+| SYSTem:COMMunicate:LAN:DNS2? | Get secondary DNS server (not implemented) | - | SCPI_NotImplemented | 
+| SYSTem:COMMunicate:LAN:DNS2 | Set secondary DNS server (not implemented) | - | SCPI_NotImplemented | 
 | SYSTem:COMMunicate:LAN:MAC? | Get device MAC address | SYSTem:COMMunicate:LAN:MAC? | SCPI_LANMacGet | 
-| SYSTem:COMMunicate:LAN:MAC | Set custom MAC address | SYSTem:COMMunicate:LAN:MAC "00:11:22:33:44:55" | SCPI_LANMacSet | 
+| SYSTem:COMMunicate:LAN:MAC | Set custom MAC address (not implemented) | - | SCPI_NotImplemented | 
 | SYSTem:COMMunicate:LAN:CONnected? | Check if WiFi is connected (not implemented) | SYSTem:COMMunicate:LAN:CONnected? | SCPI_NotImplemented | 
 | SYSTem:COMMunicate:LAN:HOST? | Get device hostname | SYSTem:COMMunicate:LAN:HOST? | SCPI_LANHostnameGet | 
-| SYSTem:COMMunicate:LAN:HOST | Set device hostname | SYSTem:COMMunicate:LAN:HOST "DAQiFi-001" | SCPI_LANHostnameSet | 
+| SYSTem:COMMunicate:LAN:HOST | Set device hostname (not implemented) | - | SCPI_NotImplemented | 
 | SYSTem:COMMunicate:LAN:SSID? | Get WiFi SSID | SYSTem:COMMunicate:LAN:SSID? | SCPI_LANSsidGet | 
 | SYSTem:COMMunicate:LAN:SSID | Set WiFi SSID to connect to | SYSTem:COMMunicate:LAN:SSID "MyNetwork" | SCPI_LANSsidSet | 
-| SYSTem:COMMunicate:LAN:AvSSIDScan | Scans for available WiFi networks | SYSTem:COMMunicate:LAN:AvSSIDScan | SCPI_LANAVSsidScan |
-| SYSTem:COMMunicate:LAN:AvSSID? | Returns available SSIDs from scan. Must use AvSSIDScan first | SYSTem:COMMunicate:LAN:AvSSID? | SCPI_LANAVSsidGet |
 | SYSTem:COMMunicate:LAN:SECurity? | Get security type: 0 = OPEN, 3 = WPA_AUTO_WITH_PASS_PHRASE<br>(Other options deprecated or not implemented) | SYSTem:COMMunicate:LAN:SECurity? | SCPI_LANSecurityGet | 
 | SYSTem:COMMunicate:LAN:SECurity | Set security type: 0 = OPEN, 3 = WPA/WPA2 | SYSTem:COMMunicate:LAN:SECurity 3 | SCPI_LANSecuritySet | 
 | SYSTem:COMMunicate:LAN:PASs | Set WiFi password/passphrase | SYSTem:COMMunicate:LAN:PASs "MyPassword123" | SCPI_LANPasskeySet | 
@@ -96,6 +91,14 @@
 | SYSTem:COMMunicate:LAN:FACRESET | Reset WiFi settings to factory defaults | SYSTem:COMMunicate:LAN:FACRESET | SCPI_LANSettingsFactoryLoad | 
 | SYSTem:COMMunicate:LAN:CLEAR | Clear all WiFi settings | SYSTem:COMMunicate:LAN:CLEAR | SCPI_LANSettingsClear |
 | SYSTem:COMMUnicate:LAN:FWUpdate | Sets the serial interface to transparent mode for WINC1500 WiFi module firmware updates, bypassing the SCPI interface.<br><br>**Command Sequence to enter WINC FW update mode:**<br>1. SYSTem:POWer:STATe 1 <br>2. SYSTem:COMMUnicate:LAN:FWUpdate <br>3. SYSTem:COMMUnicate:LAN:APPLY <br><br>**Now, flash using the MCHP winc_flash_tool.cmd**<br><br>**Command Sequence to exit WINC FW update mode:**<br>1. SYSTem:USB:SetTransparentMode 0<br>2. SYSTem:COMMunicate:LAN:ENabled 1<br>3. SYSTem:COMMUnicate:LAN:APPLY<br><br>**Note:** This uses the same transparent mode functionality as SYSTem:USB:SetTransparentMode | | |
+
+### WiFi Command Notes
+- IPv6 commands are not implemented
+- DNS server configuration is not implemented
+- MAC address modification is not implemented  
+- Hostname modification is not implemented
+- SSID scanning commands are not implemented
+- Connection status query is not implemented
 ## ADC Commands
 | SCPI Command | Description | Example | Firmware Callback |
 | -- | -- | -- | -- |
