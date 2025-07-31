@@ -87,40 +87,18 @@
 | SYSTem:COMMunicate:LAN:AvSSID? | Get list of available WiFi networks from scan (not implemented) | - | SCPI_NotImplemented | 
 | SYSTem:COMMunicate:LAN:SECurity? | Get security type: 0 = OPEN, 3 = WPA_AUTO_WITH_PASS_PHRASE<br>(Other options deprecated or not implemented) | SYSTem:COMMunicate:LAN:SECurity? | SCPI_LANSecurityGet | 
 | SYSTem:COMMunicate:LAN:SECurity | Set security type: 0 = OPEN, 3 = WPA/WPA2 | SYSTem:COMMunicate:LAN:SECurity 3 | SCPI_LANSecuritySet | 
-| SYSTem:COMMunicate:LAN:PASs | Set WiFi password/passphrase (requires security mode 3/WPA) | SYSTem:COMMunicate:LAN:PASs MyPassword123 | SCPI_LANPasskeySet | 
+| SYSTem:COMMunicate:LAN:PASs | Set WiFi password/passphrase (requires non-open security mode) | SYSTem:COMMunicate:LAN:PASs MyPassword123 | SCPI_LANPasskeySet | 
 | SYSTem:COMMunicate:LAN:PASSCHECK? | Check if given password matches stored password (returns 1 if match, 0 if not) | SYSTem:COMMunicate:LAN:PASSCHECK? MyPassword123 | SCPI_LANPasskeyGet | 
 | SYSTem:COMMunicate:LAN:DISPlay | Display network settings (not implemented) | - | SCPI_NotImplemented | 
-| SYSTem:COMMunicate:LAN:APPLY | Apply WiFi settings to device (required after changes) | SYSTem:COMMunicate:LAN:APPLY | SCPI_LANSettingsApply | 
+| SYSTem:COMMunicate:LAN:APPLY | Apply WiFi settings to device (required for network changes to take effect) | SYSTem:COMMunicate:LAN:APPLY | SCPI_LANSettingsApply | 
 | SYSTem:COMMunicate:LAN:LOAD | Load WiFi settings from NVM | SYSTem:COMMunicate:LAN:LOAD | SCPI_LANSettingsLoad | 
-| SYSTem:COMMunicate:LAN:SAVE | Save current WiFi settings to NVM | SYSTem:COMMunicate:LAN:SAVE | SCPI_LANSettingsSave | 
+| SYSTem:COMMunicate:LAN:SAVE | Save current WiFi settings to NVM (allow settings to persist after power-off) | SYSTem:COMMunicate:LAN:SAVE | SCPI_LANSettingsSave | 
 | SYSTem:COMMunicate:LAN:FACRESET | Reset WiFi settings to factory defaults | SYSTem:COMMunicate:LAN:FACRESET | SCPI_LANSettingsFactoryLoad | 
 | SYSTem:COMMunicate:LAN:CLEAR | Clear all WiFi settings | SYSTem:COMMunicate:LAN:CLEAR | SCPI_LANSettingsClear |
 | SYSTem:COMMUnicate:LAN:FWUpdate | Sets the serial interface to transparent mode for WINC1500 WiFi module firmware updates, bypassing the SCPI interface.<br><br>**Command Sequence to enter WINC FW update mode:**<br>1. SYSTem:POWer:STATe 1 <br>2. SYSTem:COMMUnicate:LAN:FWUpdate <br>3. SYSTem:COMMUnicate:LAN:APPLY <br><br>**Now, flash using the MCHP winc_flash_tool.cmd**<br><br>**Command Sequence to exit WINC FW update mode:**<br>1. SYSTem:USB:SetTransparentMode 0<br>2. SYSTem:COMMunicate:LAN:ENabled 1<br>3. SYSTem:COMMUnicate:LAN:APPLY<br><br>**Note:** This uses the same transparent mode functionality as SYSTem:USB:SetTransparentMode | | |
 
 ### WiFi Command Notes
 
-**Not Implemented Commands:**
-- IPv6 support (`IPV6?`, `IPV6`)
-- DNS server configuration (`DNS1?`, `DNS1`, `DNS2?`, `DNS2`)
-- MAC address modification (`MAC` set)
-- Hostname modification (`HOST` set)
-- SSID scanning (`AvSSIDScan`, `AvSSID?`)
-- Connection status query (`CONnected?`)
-- Display settings (`DISPlay`)
-
-**Working Commands:**
-- Enable/disable WiFi (`ENAbled` get/set)
-- Network type (`NETType` get/set) - supports Infrastructure (1) and Soft AP (4)
-- IP configuration (`ADDRess`, `MASK`, `GATEway` - all support get/set)
-- MAC address read-only (`MAC?` - returns 00:00:00:00:00:00)
-- Hostname read-only (`HOST?` - returns "NYQUIST1")
-- SSID configuration (`SSID` get/set)
-- Security settings (`SECurity` get/set) - supports Open (0) and WPA (3)
-- Password setting (`PASs` set only - requires security mode 3)
-- Password verification (`PASSCHECK?` - checks if given password matches)
-- Settings management (`APPLY`, `SAVE`, `LOAD`, `FACRESET`, `CLEAR`)
-
-**Important Notes:**
 - The device creates an open WiFi access point by default with SSID "DAQiFi"
 - WiFi must be enabled (`ENAbled 1`) and applied (`APPLY`) for changes to take effect
 - Settings must be saved (`SAVE`) to persist across power cycles
@@ -132,9 +110,9 @@
 | ENAble:VOLTage:DC | Enable/disable ADC channels for voltage measurement | Enable Ch0: ENAble:VOLTage:DC 0,1<br>Enable Ch1: ENAble:VOLTage:DC 1,1<br>Enable all: ENAble:VOLTage:DC 65535 | SCPI_ADCChanEnableSet | 
 | ENAble:VOLTage:DC? | Get channel enable status | ENAble:VOLTage:DC? 0 | SCPI_ADCChanEnableGet | 
 | SOURce:VOLTage:LEVel | Set output voltage level (not implemented) | SOURce:VOLTage:LEVel 5.0 | SCPI_NotImplemented | 
-| CONFigure:ADC:SINGleend | Set channel to single-ended (1) or differential (0) mode | CONFigure:ADC:SINGleend 0,1 | SCPI_ADCChanSingleEndSet | 
+| CONFigure:ADC:SINGleend | Set channel to single-ended (1) or differential (0) mode (if device supports it) | CONFigure:ADC:SINGleend 0,1 | SCPI_ADCChanSingleEndSet | 
 | CONFigure:ADC:SINGleend? | Get channel single-ended/differential setting | CONFigure:ADC:SINGleend? 0 | SCPI_ADCChanSingleEndGet | 
-| CONFigure:ADC:RANGe | Set ADC channel voltage range | CONFigure:ADC:RANGe 0,10 | SCPI_ADCChanRangeSet | 
+| CONFigure:ADC:RANGe | Set ADC channel voltage range (if device supports it) | CONFigure:ADC:RANGe 0,10 | SCPI_ADCChanRangeSet | 
 | CONFigure:ADC:RANGe? | Get ADC channel voltage range | CONFigure:ADC:RANGe? 0 | SCPI_ADCChanRangeGet | 
 | CONFigure:ADC:CHANnel | Enable channel for streaming (not implemented - use ENAble:VOLTage:DC) | CONFigure:ADC:CHANnel 0,1 | SCPI_NotImplemented | 
 | CONFigure:ADC:CHANnel? | Get channel streaming status (not implemented) | CONFigure:ADC:CHANnel? 0 | SCPI_NotImplemented | 
@@ -157,7 +135,7 @@
 ## Streaming Commands
 | SCPI Command | Description | Example | Firmware Callback |
 | -- | -- | -- | -- |
-| SYSTem:StartStreamData | Start streaming enabled channels at specified frequency (1-1000Hz) | SYSTem:StartStreamData 100 | SCPI_StartStreaming | 
+| SYSTem:StartStreamData | Start streaming enabled channels at specified frequency | SYSTem:StartStreamData 100 | SCPI_StartStreaming | 
 | SYSTem:StopStreamData | Stop data streaming | SYSTem:StopStreamData | SCPI_StopStreaming | 
 | SYSTem:StreamData? | Check if streaming is active (0=stopped, 1=streaming) | SYSTem:StreamData? | SCPI_IsStreaming | 
 | SYSTem:STReam:FORmat <br> \<format\>,\<TestData_Len\>| Argument 1: \<format\> <ul><li> 0 = Protobuf</li> <li> 1 = JSON</li><li> 2 = TestData</li></ul> <br> Argument 2 (optional):\<TestData_Len\><ul><li>Specifies the length of TestData.</li><li>This field is applicable only when \<format\> is set to 2 (TestData).</li><li>By default the \<TestData_Len\> = 0 (dynamic length which varies during run-time). The length of the TestData will be equal to the number of bytes written to the buffer upon calling Nanopb_Encode().</li></ul> Additional notes: TestData format is useful to run communication tests. In this mode, the program will first encode the stream data using Nanopb_Encode(), then fill up the write buffer with dummy data until it reaches the length specified by \<TestData_Len\>. The packet structure for TestData is demonstrated below: <br><br> Byte [0] - The first byte is always a '#', which indicates a header byte. <br><br> Byte [1] - Byte [4] - 32-bit tick in 1 millisecond resolution. <br><br> Byte [5] - Byte [6] - 16-bit cycle counter, increments every packet. Useful for packet loss detection. <br><br> Byte [7] - Byte [TestData_Len-5] - padded with Dummy Data. <br><br> Byte [TestData_Len-4] - Byte[TestData_Len-3] - 16-bit checksum using simple additive summation. <br><br> Byte [TestData_Len-2] - Byte[TestData_Len-1] - 2 bytes delimiter '\r\n' | SYSTem:STReam:FORmat 2,1000 <br> Sets the stream format to TestData with fixed length at 1000 bytes (maximum length). | SCPI_SetStreamFormat |
