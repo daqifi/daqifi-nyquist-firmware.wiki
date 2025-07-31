@@ -87,8 +87,8 @@
 | SYSTem:COMMunicate:LAN:AvSSID? | Get list of available WiFi networks from scan (not implemented) | - | SCPI_NotImplemented | 
 | SYSTem:COMMunicate:LAN:SECurity? | Get security type: 0 = OPEN, 3 = WPA_AUTO_WITH_PASS_PHRASE<br>(Other options deprecated or not implemented) | SYSTem:COMMunicate:LAN:SECurity? | SCPI_LANSecurityGet | 
 | SYSTem:COMMunicate:LAN:SECurity | Set security type: 0 = OPEN, 3 = WPA/WPA2 | SYSTem:COMMunicate:LAN:SECurity 3 | SCPI_LANSecuritySet | 
-| SYSTem:COMMunicate:LAN:PASs | Set WiFi password/passphrase | SYSTem:COMMunicate:LAN:PASs "MyPassword123" | SCPI_LANPasskeySet | 
-| SYSTem:COMMunicate:LAN:PASSCHECK? | Check if WiFi password is set (returns 1 if set, 0 if not) | SYSTem:COMMunicate:LAN:PASSCHECK? | SCPI_LANPasskeyGet | 
+| SYSTem:COMMunicate:LAN:PASs | Set WiFi password/passphrase (requires security mode 3/WPA) | SYSTem:COMMunicate:LAN:PASs MyPassword123 | SCPI_LANPasskeySet | 
+| SYSTem:COMMunicate:LAN:PASSCHECK? | Check if given password matches stored password (returns 1 if match, 0 if not) | SYSTem:COMMunicate:LAN:PASSCHECK? MyPassword123 | SCPI_LANPasskeyGet | 
 | SYSTem:COMMunicate:LAN:DISPlay | Display network settings (not implemented) | - | SCPI_NotImplemented | 
 | SYSTem:COMMunicate:LAN:APPLY | Apply WiFi settings to device (required after changes) | SYSTem:COMMunicate:LAN:APPLY | SCPI_LANSettingsApply | 
 | SYSTem:COMMunicate:LAN:LOAD | Load WiFi settings from NVM | SYSTem:COMMunicate:LAN:LOAD | SCPI_LANSettingsLoad | 
@@ -107,7 +107,6 @@
 - SSID scanning (`AvSSIDScan`, `AvSSID?`)
 - Connection status query (`CONnected?`)
 - Display settings (`DISPlay`)
-- Password check (`PASSCHECK?`) - usage unclear
 
 **Working Commands:**
 - Enable/disable WiFi (`ENAbled` get/set)
@@ -117,7 +116,8 @@
 - Hostname read-only (`HOST?` - returns "NYQUIST1")
 - SSID configuration (`SSID` get/set)
 - Security settings (`SECurity` get/set) - supports Open (0) and WPA (3)
-- Password setting (`PASs` set only)
+- Password setting (`PASs` set only - requires security mode 3)
+- Password verification (`PASSCHECK?` - checks if given password matches)
 - Settings management (`APPLY`, `SAVE`, `LOAD`, `FACRESET`, `CLEAR`)
 
 **Important Notes:**
