@@ -93,8 +93,7 @@
 | SYSTem:COMMunicate:LAN:APPLY | Apply WiFi settings to device (required for network changes to take effect) | SYSTem:COMMunicate:LAN:APPLY | SCPI_LANSettingsApply | 
 | SYSTem:COMMunicate:LAN:LOAD | Load WiFi settings from NVM | SYSTem:COMMunicate:LAN:LOAD | SCPI_LANSettingsLoad | 
 | SYSTem:COMMunicate:LAN:SAVE | Save current WiFi settings to NVM (allow settings to persist after power-off) | SYSTem:COMMunicate:LAN:SAVE | SCPI_LANSettingsSave | 
-| SYSTem:COMMunicate:LAN:FACRESET | Load factory default WiFi settings (SSID="DAQiFi", Open security, etc.) | SYSTem:COMMunicate:LAN:FACRESET | SCPI_LANSettingsFactoryLoad | 
-| SYSTem:COMMunicate:LAN:CLEAR | Clear WiFi settings from NVM (saved settings only, not runtime) | SYSTem:COMMunicate:LAN:CLEAR | SCPI_LANSettingsClear |
+| SYSTem:COMMunicate:LAN:FACRESET | Load factory default WiFi settings (SSID="DAQiFi", Open security, etc.) | SYSTem:COMMunicate:LAN:FACRESET | SCPI_LANSettingsFactoryLoad |
 | SYSTem:COMMUnicate:LAN:FWUpdate | Sets the serial interface to transparent mode for WINC1500 WiFi module firmware updates, bypassing the SCPI interface.<br><br>**Command Sequence to enter WINC FW update mode:**<br>1. SYSTem:POWer:STATe 1 <br>2. SYSTem:COMMUnicate:LAN:FWUpdate <br>3. SYSTem:COMMUnicate:LAN:APPLY <br><br>**Now, flash using the MCHP winc_flash_tool.cmd**<br><br>**Command Sequence to exit WINC FW update mode:**<br>1. SYSTem:USB:SetTransparentMode 0<br>2. SYSTem:COMMunicate:LAN:ENabled 1<br>3. SYSTem:COMMUnicate:LAN:APPLY<br><br>**Note:** This uses the same transparent mode functionality as SYSTem:USB:SetTransparentMode | | |
 
 ### WiFi Command Notes
@@ -114,8 +113,8 @@
 | CONFigure:ADC:SINGleend? | Get channel single-ended/differential setting | CONFigure:ADC:SINGleend? 0 | SCPI_ADCChanSingleEndGet | 
 | CONFigure:ADC:RANGe | Set ADC channel voltage range (if device supports it) | CONFigure:ADC:RANGe 0,10 | SCPI_ADCChanRangeSet | 
 | CONFigure:ADC:RANGe? | Get ADC channel voltage range | CONFigure:ADC:RANGe? 0 | SCPI_ADCChanRangeGet | 
-| CONFigure:ADC:CHANnel | Enable channel for streaming (not implemented - use ENAble:VOLTage:DC) | CONFigure:ADC:CHANnel 0,1 | SCPI_NotImplemented | 
-| CONFigure:ADC:CHANnel? | Get channel streaming status (not implemented) | CONFigure:ADC:CHANnel? 0 | SCPI_NotImplemented | 
+| CONFigure:ADC:CHANnel | Enable/disable ADC channel (alias for ENAble:VOLTage:DC for backwards compatibility) | CONFigure:ADC:CHANnel 0,1 | SCPI_ADCChanEnableSet | 
+| CONFigure:ADC:CHANnel? | Get channel enable status (alias for ENAble:VOLTage:DC? for backwards compatibility) | CONFigure:ADC:CHANnel? 0 | SCPI_ADCChanEnableGet | 
 | CONFigure:ADC:chanCALM | Sets the m (slope) calibration value on a single channel | CONFigure:ADC:chanCALM 0 1.0023 | SCPI_ADCChanCalmSet | 
 | CONFigure:ADC:chanCALB | Sets the b (intercept) calibration value on a single channel | CONFigure:ADC:chanCALB 0 0.0012 | SCPI_ADCChanCalbSet | 
 | CONFigure:ADC:chanCALM? | Gets the m (slope) calibration value for a channel | CONFigure:ADC:chanCALM? 0 | SCPI_ADCChanCalmGet | 
