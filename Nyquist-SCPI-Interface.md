@@ -30,7 +30,7 @@
 | SCPI Command | Description | Example | Firmware Callback |
 | -- | -- | -- | -- |
 | SYSTem:POWer:SOURce? | Get external power source type (0=none, 1=unknown, 2=1A charger, 3=2A charger, 4=USB 100mA, 5=USB 500mA) | SYSTem:POWer:SOURce? | SCPI_PowerSourceGet |
-| SYSTem:BAT:LEVel? | Get battery charge level percentage (0-100) | SYSTem:BAT:LEVel? | SCPI_BatteryLevelGet |
+| SYSTem:BAT:LEVel? | Get battery charge level percentage (0-100). Returns -1 when device is in STANDBY mode (battery monitoring inactive) | SYSTem:BAT:LEVel? | SCPI_BatteryLevelGet |
 | SYSTem:POWer:STATe? | Get power state. Returns binary values:<br>• **0** = STANDBY (device in low-power mode)<br>&nbsp;&nbsp;- On USB power: MCU remains on, 3.3V rail enabled<br>&nbsp;&nbsp;- On battery power: MCU powers off to save battery<br>• **1** = POWERED (device fully operational)<br>&nbsp;&nbsp;- Maps to internal states POWERED_UP or POWERED_UP_EXT_DOWN<br>&nbsp;&nbsp;- All systems operational, ADC readings valid<br><br>Device automatically manages 3.3V rail to prevent power loss on USB disconnect | SYSTem:POWer:STATe? | SCPI_GetPowerState |
 | SYSTem:POWer:STATe | Set power state:<br>• **0** = STANDBY (low-power mode)<br>• **1** = POWERED (fully operational) | SYSTem:POWer:STATe 1 | SCPI_SetPowerState |
 | SYSTem:POWer:OTG? | Get OTG boost mode status (0=off, 1=on) | SYSTem:POWer:OTG? | SCPI_GetOTGMode |
