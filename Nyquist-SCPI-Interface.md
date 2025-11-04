@@ -138,17 +138,41 @@
 | SYSTem:StopStreamData | Stop data streaming | SYSTem:StopStreamData | SCPI_StopStreaming | 
 | SYSTem:StreamData? | Check if streaming is active (0=stopped, 1=streaming) | SYSTem:StreamData? | SCPI_IsStreaming | 
 | SYSTem:STReam:FORmat <br> \<format\>,\<TestData_Len\>| Argument 1: \<format\> <ul><li> 0 = Protobuf</li> <li> 1 = JSON</li><li> 2 = TestData</li></ul> <br> Argument 2 (optional):\<TestData_Len\><ul><li>Specifies the length of TestData.</li><li>This field is applicable only when \<format\> is set to 2 (TestData).</li><li>By default the \<TestData_Len\> = 0 (dynamic length which varies during run-time). The length of the TestData will be equal to the number of bytes written to the buffer upon calling Nanopb_Encode().</li></ul> Additional notes: TestData format is useful to run communication tests. In this mode, the program will first encode the stream data using Nanopb_Encode(), then fill up the write buffer with dummy data until it reaches the length specified by \<TestData_Len\>. The packet structure for TestData is demonstrated below: <br><br> Byte [0] - The first byte is always a '#', which indicates a header byte. <br><br> Byte [1] - Byte [4] - 32-bit tick in 1 millisecond resolution. <br><br> Byte [5] - Byte [6] - 16-bit cycle counter, increments every packet. Useful for packet loss detection. <br><br> Byte [7] - Byte [TestData_Len-5] - padded with Dummy Data. <br><br> Byte [TestData_Len-4] - Byte[TestData_Len-3] - 16-bit checksum using simple additive summation. <br><br> Byte [TestData_Len-2] - Byte[TestData_Len-1] - 2 bytes delimiter '\r\n' | SYSTem:STReam:FORmat 2,1000 <br> Sets the stream format to TestData with fixed length at 1000 bytes (maximum length). | SCPI_SetStreamFormat |
-| SYSTem:STReam:FORmat? | Get current stream format (0=Protobuf, 1=JSON, 2=TestData) | SYSTem:STReam:FORmat? | SCPI_GetStreamFormat |
-| SYSTem:STReam:Stats? | Get streaming statistics: USB overflow, TCP overflow, sample list overflows | SYSTem:STReam:Stats? | SCPI_GetStreamStats | 
+| SYSTem:STReam:FORmat? | Get current stream format (0=Protobuf, 1=JSON, 2=CSV) | SYSTem:STReam:FORmat? | SCPI_GetStreamFormat |
+| SYSTem:STReam:INTerface | Set streaming output interface:<br>• 0 = USB<br>• 1 = WiFi<br>• 2 = SD card<br>• 3 = All (legacy mode)<br>Auto-detects source interface if not explicitly set. | SYSTem:STReam:INTerface 2 | SCPI_SetStreamInterface |
+| SYSTem:STReam:INTerface? | Get current streaming interface | SYSTem:STReam:INTerface? | SCPI_GetStreamInterface |
+| SYSTem:STReam:Stats? | Get streaming statistics: USB overflow, TCP overflow, sample list overflows | SYSTem:STReam:Stats? | SCPI_GetStreamStats |
 | SYSTem:STReam:ClearStats | Clear all streaming statistics counters | SYSTem:STReam:ClearStats | SCPI_ClearStreamStats |
 
 ## SD Logging Commands
 | SCPI Command | Description | Example | Firmware Callback |
 | -- | -- | -- | -- |
-| SYSTem:STORage:SD:ENAble | Enable (1) or disable (0) logging to the SD card. <br> Lan must be disabled first to enable SD|SYSTem:POWer:STATe 1<br>SYSTem:COMMunicate:LAN:ENAbled 0<br>SYSTem:COMMunicate:LAN:APPLY<br>SYSTem:STORage:SD:ENAble 1<br>SYSTem:STORage:SD:LOGging "sample.bin"<br>SYSTem:STReam:FORmat 1<br>ENAble:VOLTage:DC 0,1<br>SYSTem:StartStreamData 10<br>SYSTem:StopStreamData |SCPI_StorageSDEnableSet|
-| SYSTem:STORage:SD:LOGging <"fileName.bin"> | File name in quotes, which will be created or appended if already existing | | SCPI_StorageSDLoggingSet|
-| SYSTem:STORage:SD:LIST? | Gets the available filenames from the SD card. | | SCPI_StorageSDListDir|
-| SYSTem:STORage:SD:GET <"file name.bin">| Transmits the logged data file from the SD card. | | SCPI_StorageSDGetData|
+| SYSTem:STORage:SD:ENAble | Enable (1) or disable (0) SD card. USB+SD streaming is automatic when SD logging configured. WiFi+SD streaming blocked (SPI bus conflict). | SYSTem:STORage:SD:ENAble 1 | SCPI_StorageSDEnableSet |
+| SYSTem:STORage:SD:LOGging | Set filename for SD card logging. File is opened in overwrite mode (not append). | SYSTem:STORage:SD:LOGging "data.csv" | SCPI_StorageSDLoggingSet |
+| SYSTem:STORage:SD:LISt? | List all files on SD card. Returns chunked output to handle large directories. Optional parameter: directory path. | SYSTem:STORage:SD:LIST?<br>SYSTem:STORage:SD:LIST? "DAQiFi" | SCPI_StorageSDListDir |
+| SYSTem:STORage:SD:GET | Retrieve file contents from SD card. Parameter: filename in quotes. | SYSTem:STORage:SD:GET "data.csv" | SCPI_StorageSDGetData |
+| SYSTem:STORage:SD:DELete | Delete a file from SD card. Parameter: filename in quotes. | SYSTem:STORage:SD:DEL "old.csv" | SCPI_StorageSDDelete |
+| SYSTem:STORage:SD:FORmat | Format SD card (erase all files). **WARNING: Destructive!** Can take 5-30 seconds. | SYSTem:STORage:SD:FOR | SCPI_StorageSDFormat |
+| SYSTem:STORage:SD:BENCHmark | Run write speed benchmark. Parameter: size in KB (1-1024). | SYSTem:STORage:SD:BENCH 1024 | SCPI_StorageSDBenchmark |
+| SYSTem:STORage:SD:BENCHmark? | Query benchmark results. Returns CSV: bytes_written,time_ms,speed_bps | SYSTem:STORage:SD:BENCH? | SCPI_StorageSDBenchmarkQuery |
+
+**SD Card Logging Example:**
+```
+SYSTem:POWer:STATe 1
+SYSTem:STORage:SD:ENAble 1
+SYSTem:STORage:SD:LOGging "test.csv"
+SYSTem:STReam:FORmat 2
+CONFigure:ADC:CHANnel 4,1
+SYSTem:StartStreamData 100
+// Data streams to USB AND logs to SD automatically
+SYSTem:StopStreamData
+SYSTem:STORage:SD:LIST?
+// File appears in listing
+SYSTem:STORage:SD:GET "test.csv"
+// Retrieve file contents
+SYSTem:STORage:SD:DEL "test.csv"
+// Delete file
+```
 
 ## FreeRTOS Commands
 | SCPI Command | Description | Example | Firmware Callback |
