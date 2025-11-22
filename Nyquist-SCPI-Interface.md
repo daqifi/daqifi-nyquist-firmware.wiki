@@ -155,8 +155,8 @@
 | SYSTem:STORage:SD:FORmat | Format SD card (erase all files). **WARNING: Destructive!** Can take 5-30 seconds. | SYSTem:STORage:SD:FOR | SCPI_StorageSDFormat |
 | SYSTem:STORage:SD:BENCHmark | Run write speed benchmark. Parameter: size in KB (1-1024). | SYSTem:STORage:SD:BENCH 1024 | SCPI_StorageSDBenchmark |
 | SYSTem:STORage:SD:BENCHmark? | Query benchmark results. Returns CSV: bytes_written,time_ms,speed_bps | SYSTem:STORage:SD:BENCH? | SCPI_StorageSDBenchmarkQuery |
-| SYSTem:STORage:SD:MAXSize | Set maximum file size in bytes before auto-split. Prevents FAT32 4GB limit issues. Range: 1000 bytes to 4GB, or 0 for unlimited. Default: 3.9GB (FAT32-safe). Files split sequentially: data.csv → data-0001.csv, data-0002.csv, etc. | SYSTem:STORage:SD:MAXSize 4185448858<br>SYSTem:STORage:SD:MAXSize 0 | SCPI_StorageSDMaxSizeSet |
-| SYSTem:STORage:SD:MAXSize? | Query current maximum file size setting. Returns bytes (0 = unlimited). | SYSTem:STORage:SD:MAXSize? | SCPI_StorageSDMaxSizeGet |
+| SYSTem:STORage:SD:MAXSize | Set maximum file size in bytes before auto-split. Prevents FAT32 4GB limit issues. Range: 1000 bytes to 4GB, or 0 for filesystem maximum. Default: 3.9GB (FAT32-safe). Setting 0 uses safe 3.9GB limit. Files split sequentially: data.csv → data-0001.csv, data-0002.csv, etc. | SYSTem:STORage:SD:MAXSize 2000000000<br>SYSTem:STORage:SD:MAXSize 0 | SCPI_StorageSDMaxSizeSet |
+| SYSTem:STORage:SD:MAXSize? | Query current maximum file size setting. Returns bytes. | SYSTem:STORage:SD:MAXSize? | SCPI_StorageSDMaxSizeGet |
 
 **SD Card Logging Example:**
 ```
