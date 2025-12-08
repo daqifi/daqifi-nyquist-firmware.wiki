@@ -1,5 +1,11 @@
 DAQiFi is an open-source data acquisition platform and the Nyquist is a multi-function data acquisition device (DAQ).  This wiki is intended to serve as a reference for the Nyquist device firmware.
 
+## Contents
+- [SCPI Interface](https://github.com/daqifi/daqifi-nyquist-firmware/wiki/Nyquist-SCPI-Interface) - Command reference for device control
+- [LED Indicator Patterns](https://github.com/daqifi/daqifi-nyquist-firmware/wiki/LED-Indicator-Patterns) - Status LED blink patterns and meanings
+
+---
+
 ## Control Interface
 The Nyquist is configured using Standard Commands for Programmable Instruments (SCPI) commands.  SCPI commands are simply text based commands following the [SCPI](https://en.wikipedia.org/wiki/Standard_Commands_for_Programmable_Instruments) protocol.  SCPI commands can be issued directly through USB (virtual COM port) or via TCP.
 
@@ -10,7 +16,9 @@ The Nyquist will respond to SCPI commands with ASCII based responses.  Except wh
 
 ## Operation
 ### Power On
-When plugged into a USB power source, the micro automatically receives "power."  Currently, (mostly for ease of debugging), the board will connect to the PC and allow the USB CDC device to connect without pressing the power button.  However, that state is still technically "powered-off."  To power the board, the user must press and hold the button for ~3s.  Then the white LED should illuminate.  Alternatively, the user can issue SYSTem:POWer:STATe 1 to achieve the same goal.
+When plugged into a USB power source, the micro automatically receives "power."  Currently, (mostly for ease of debugging), the board will connect to the PC and allow the USB CDC device to connect without pressing the power button.  However, that state is still technically "powered-off."  To power the board, the user must press and hold the button for ~1s.  Then the white LED should illuminate.  Alternatively, the user can issue SYSTem:POWer:STATe 1 to achieve the same goal.
+
+See [LED Indicator Patterns](https://github.com/daqifi/daqifi-nyquist-firmware/wiki/LED-Indicator-Patterns) for a complete guide to LED status indicators.
 
 ### Configure WiFi
 The Nyquist is easily configured using the [Windows App](https://github.com/daqifi/daqifi-desktop).  However, users might want to manually configure the device or automate configuration which can be done using SCPI commands.  
