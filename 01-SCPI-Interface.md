@@ -6,25 +6,58 @@
 | String | "text", 'text' | String parameters with spaces must be enclosed in quotations. Example: SYSTem:COMMunicate:LAN:SSID "test me" NOTE: String parameters without spaces do not require quotations. |
 
 # List of SCPI Commands
+
+## IEEE 488.2 Standard Commands
+| SCPI Command | Description | Example | Firmware Callback |
+| -- | -- | -- | -- |
+| *IDN? | Get device identification: manufacturer, model, serial, firmware version | *IDN? | SCPI_CoreIdnQ |
+| *CLS | Clear status registers and error queue | *CLS | SCPI_CoreCls |
+| *ESE | Set event status enable register | *ESE 255 | SCPI_CoreEse |
+| *ESE? | Get event status enable register | *ESE? | SCPI_CoreEseQ |
+| *ESR? | Get event status register (clears on read). Bit 5 = command error, bit 0 = OPC | *ESR? | SCPI_CoreEsrQ |
+| *OPC | Set operation complete bit in ESR when all pending operations finish | *OPC | SCPI_CoreOpc |
+| *OPC? | Query operation complete (returns 1 when all operations done) | *OPC? | SCPI_CoreOpcQ |
+| *SRE | Set service request enable register | *SRE 255 | SCPI_CoreSre |
+| *SRE? | Get service request enable register | *SRE? | SCPI_CoreSreQ |
+| *STB? | Get status byte register. Bit 2 = error queue not empty, bit 7 = operation status | *STB? | SCPI_CoreStbQ |
+| *TST? | Run self-test (returns 0 = pass) | *TST? | SCPI_CoreTstQ |
+| *WAI | Wait for all pending operations to complete | *WAI | SCPI_CoreWai |
+
+## Error and Status Commands
+| SCPI Command | Description | Example | Firmware Callback |
+| -- | -- | -- | -- |
+| SYSTem:ERRor? | Pop oldest error from SCPI error queue (FIFO, 17 slots). Returns error code and description. Returns `0,"No error"` when queue is empty. | SYSTem:ERRor? | SCPI_SystemErrorNextQ |
+| SYSTem:ERRor:NEXT? | Alias for SYSTem:ERRor? | SYSTem:ERRor:NEXT? | SCPI_SystemErrorNextQ |
+| SYSTem:ERRor:COUNt? | Get number of errors in the SCPI error queue (non-destructive) | SYSTem:ERRor:COUNt? | SCPI_SystemErrorCountQ |
+| SYSTem:VERSion? | Get SCPI standard version (returns "1999.0") | SYSTem:VERSion? | SCPI_SystemVersionQ |
+| STATus:QUEStionable? | Get questionable event register (clears on read) | STATus:QUEStionable? | SCPI_StatusQuestionableEventQ |
+| STATus:QUEStionable:EVENt? | Get questionable event register (clears on read) | STATus:QUEStionable:EVENt? | SCPI_StatusQuestionableEventQ |
+| STATus:QUEStionable:CONDition? | Get questionable condition register (real-time, does not clear on read) | STATus:QUEStionable:CONDition? | SCPI_StatusQuestionableConditionQ |
+| STATus:QUEStionable:ENABle | Set questionable status enable mask | STATus:QUEStionable:ENABle 255 | SCPI_StatusQuestionableEnable |
+| STATus:QUEStionable:ENABle? | Get questionable status enable mask | STATus:QUEStionable:ENABle? | SCPI_StatusQuestionableEnableQ |
+| STATus:OPERation? | Get operation event register (clears on read). Shorthand for STATus:OPERation:EVENt? per SCPI standard. Returns 0 until firmware sets condition bits. | STATus:OPERation? | SCPI_StatusOperationEventQ |
+| STATus:OPERation:EVENt? | Get operation event register (clears on read) | STATus:OPERation:EVENt? | SCPI_StatusOperationEventQ |
+| STATus:OPERation:CONDition? | Get operation condition register (real-time, does not clear on read) | STATus:OPERation:CONDition? | SCPI_StatusOperationConditionQ |
+| STATus:OPERation:ENABle | Set operation status enable mask (controls which bits propagate to *STB?) | STATus:OPERation:ENABle 255 | SCPI_StatusOperationEnable |
+| STATus:OPERation:ENABle? | Get operation status enable mask | STATus:OPERation:ENABle? | SCPI_StatusOperationEnableQ |
+| STATus:PRESet | Reset all status enable registers to default values | STATus:PRESet | SCPI_StatusPreset |
+
 ## System Commands
 | SCPI Command | Description | Example | Firmware Callback |
 | -- | -- | -- | -- |
-| SYSTem:REboot | Reboots the device immediately. Returns "System reset initiated" before restarting | SYSTem:REboot | SCPI_Reset | 
-| help | Display available SCPI commands | help | SCPI_Help | 
+| SYSTem:REboot | Reboots the device immediately. Returns "System reset initiated" before restarting | SYSTem:REboot | SCPI_Reset |
+| help | Display available SCPI commands | help | SCPI_Help |
 | SYSTem:SYSInfoPB? | Returns protobuf message with board information - actual message fields are listed below this section | SYSTem:SYSInfoPB? | SCPI_SysInfoGet |
 | SYSTem:INFo? | Get human-readable system information including detailed power state names (STANDBY, POWERED_UP, etc.), battery voltage, charge state, network config, and system status | SYSTem:INFo? | SCPI_SystemInfo |
-| SYSTem:LOG? | Get system log entries | SYSTem:LOG? | SCPI_SysLogGet |
+| SYSTem:LOG? | Get system log entries (dumps all, clears buffer). Independent from SCPI error queue. 64 entries x 128 bytes, circular buffer. | SYSTem:LOG? | SCPI_SysLogGet |
+| SYSTem:LOG:CLEar | Clear log buffer without reading | SYSTem:LOG:CLEar | SCPI_SysLogClear |
+| SYSTem:LOG:TEST | Add test messages to log buffer (for verification) | SYSTem:LOG:TEST | SCPI_SysLogTest |
+| SYSTem:LOG:CMDHistory? | Get recent SCPI command history | SYSTem:LOG:CMDHistory? | SCPI_SysLogCmdHistory |
 | SYSTem:ECHO | Set echo for use with terminal/human readable. Default = 1. | SYSTem:ECHO -1 turns off all echoed characters. SYSTem:ECHO 0 turns off echo but leaves DAQiFi> prompt. SYSTem:ECHO 1 turns on echo.  | SCPI_SetEcho | | SYSTem:ECHO? | Get echo status | SYSTem:ECHO? | SCPI_GetEcho |
 | SYSTem:FORceBoot | Force device to enter bootloader mode for firmware updates | SYSTem:FORceBoot | SCPI_ForceBootloader |
 | SYSTem:SERialNUMber? | Get device serial number in SCPI hex format (#H prefix followed by 16 hex digits) | SYSTem:SERialNUMber? | SCPI_GetSerialNumber |
 | SYSTem:USB:SetTransparentMode | Set USB transparent mode for WINC1500 firmware updates (0=SCPI mode, 1=transparent mode) | SYSTem:USB:SetTransparentMode 0 | SCPI_UsbSetTransparentMode |
-| STATus:OPERation? | | | SCPI_NotImplemented | 
-| STATus:OPERation:EVENt? | | | SCPI_NotImplemented | 
-| STATus:OPERation:CONDition? | | | SCPI_NotImplemented | 
-| STATus:OPERation:ENABle | | | SCPI_NotImplemented | 
-| STATus:OPERation:ENABle? | | | SCPI_NotImplemented |
-| STATus:QUEStionable:CONDition? | | | SCPI_NotImplemented |
-| SYSTem:COMMunication:TCPIP:CONTROL? | | | SCPI_NotImplemented |
+| SYSTem:COMMunication:TCPIP:CONTROL? | (not implemented) | - | SCPI_NotImplemented |
 
 ## Power Commands
 | SCPI Command | Description | Example | Firmware Callback |
