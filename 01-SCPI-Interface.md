@@ -94,6 +94,7 @@
 | SYSTem:COMMunicate:LAN:LOAD | Load WiFi settings from NVM | SYSTem:COMMunicate:LAN:LOAD | SCPI_LANSettingsLoad | 
 | SYSTem:COMMunicate:LAN:SAVE | Save current WiFi settings to NVM (allow settings to persist after power-off) | SYSTem:COMMunicate:LAN:SAVE | SCPI_LANSettingsSave | 
 | SYSTem:COMMunicate:LAN:FACRESET | Load factory default WiFi settings (SSID="DAQiFi", Open security, etc.) | SYSTem:COMMunicate:LAN:FACRESET | SCPI_LANSettingsFactoryLoad |
+| SYSTem:COMMunicate:LAN:GETChipInfo? | Get WiFi module chip information as JSON: ChipId, firmware version, and build date | SYSTem:COMMunicate:LAN:GETChipInfo? | SCPI_LANGetChipInfo |
 | SYSTem:COMMUnicate:LAN:FWUpdate | Sets the serial interface to transparent mode for WINC1500 WiFi module firmware updates, bypassing the SCPI interface.<br><br>**Command Sequence to enter WINC FW update mode:**<br>1. SYSTem:POWer:STATe 1 <br>2. SYSTem:COMMUnicate:LAN:FWUpdate <br>3. SYSTem:COMMUnicate:LAN:APPLY <br><br>**Now, flash using the MCHP winc_flash_tool.cmd**<br><br>**Command Sequence to exit WINC FW update mode:**<br>1. SYSTem:USB:SetTransparentMode 0<br>2. SYSTem:COMMunicate:LAN:ENabled 1<br>3. SYSTem:COMMUnicate:LAN:APPLY<br><br>**Note:** This uses the same transparent mode functionality as SYSTem:USB:SetTransparentMode | | |
 
 ### WiFi Command Notes
@@ -157,6 +158,7 @@
 | SYSTem:STORage:SD:BENCHmark? | Query benchmark results. Returns CSV: bytes_written,time_ms,speed_bps | SYSTem:STORage:SD:BENCH? | SCPI_StorageSDBenchmarkQuery |
 | SYSTem:STORage:SD:MAXSize | Set maximum file size in bytes before auto-split. Prevents FAT32 4GB limit issues. Range: 1000 bytes to 4GB, or 0 for filesystem maximum. Default: 3.9GB (FAT32-safe). Setting 0 uses safe 3.9GB limit. Files split sequentially: data.csv → data-0001.csv, data-0002.csv, etc. | SYSTem:STORage:SD:MAXSize 2000000000<br>SYSTem:STORage:SD:MAXSize 0 | SCPI_StorageSDMaxSizeSet |
 | SYSTem:STORage:SD:MAXSize? | Query current maximum file size setting. Returns bytes. | SYSTem:STORage:SD:MAXSize? | SCPI_StorageSDMaxSizeGet |
+| SYSTem:STORage:SD:SPACe? | Query SD card free and total space. Returns two values: free bytes, total bytes. Routes through SD card manager state machine (works even when SD is disabled). | SYSTem:STORage:SD:SPACe? | SCPI_StorageSDSpaceGet |
 
 **SD Card Logging Example:**
 ```
