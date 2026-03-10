@@ -175,8 +175,28 @@
 | SYSTem:STReam:FORmat? | Get current stream format (0=Protobuf, 1=JSON, 2=CSV) | SYSTem:STReam:FORmat? | SCPI_GetStreamFormat |
 | SYSTem:STReam:INTerface | Set streaming output interface:<br>• 0 = USB<br>• 1 = WiFi<br>• 2 = SD card<br>• 3 = All (legacy mode)<br>Auto-detects source interface if not explicitly set. | SYSTem:STReam:INTerface 2 | SCPI_SetStreamInterface |
 | SYSTem:STReam:INTerface? | Get current streaming interface | SYSTem:STReam:INTerface? | SCPI_GetStreamInterface |
-| SYSTem:STReam:Stats? | Get streaming statistics: USB overflow, TCP overflow, sample list overflows | SYSTem:STReam:Stats? | SCPI_GetStreamStats |
-| SYSTem:STReam:ClearStats | Clear all streaming statistics counters | SYSTem:STReam:ClearStats | SCPI_ClearStreamStats |
+| SYSTem:STReam:STATS? | Get streaming loss/throughput statistics (see response fields below) | SYSTem:STReam:STATS? | SCPI_GetStreamStats |
+| SYSTem:STReam:CLEARSTATS | Clear all streaming statistics counters | SYSTem:STReam:CLEARSTATS | SCPI_ClearStreamStats |
+
+### Streaming Statistics Response Fields
+
+`SYSTem:STReam:STATS?` returns the following key=value pairs:
+
+| Field | Type | Description |
+|-------|------|-------------|
+| TotalSamplesStreamed | uint64 | Samples successfully queued from ISR to encoder |
+| TotalBytesStreamed | uint64 | Total bytes encoded and offered to output buffers |
+| QueueDroppedSamples | uint32 | Samples lost when the 700-sample queue is full |
+| UsbDroppedBytes | uint32 | Bytes lost due to USB circular buffer full (16KB) |
+| WifiDroppedBytes | uint32 | Bytes lost due to WiFi circular buffer full (5.6KB) |
+| SdDroppedBytes | uint32 | Bytes lost due to SD write timeout or partial write |
+| EncoderFailures | uint32 | Encode attempts that returned 0 bytes with data available |
+| SampleLossPercent | uint32 | `QueueDroppedSamples / (TotalSamples + Dropped) * 100` |
+| ByteLossPercent | uint32 | `(USB + WiFi + SD dropped) / TotalBytesStreamed * 100` (can exceed 100% with multiple active outputs) |
+
+**Session lifecycle:** Stats are cleared automatically when a new streaming session starts (`StartStreamData`). They are preserved after `StopStreamData` so the user can query them. A `LOG_E` summary is automatically written at session end if any data was lost (retrieve via `SYSTem:LOG?`).
+
+**Thread safety:** 64-bit counters use critical sections for atomic updates on 32-bit PIC32MZ. `STATS?` returns an atomic snapshot of all fields.
 
 ## SD Logging Commands
 | SCPI Command | Description | Example | Firmware Callback |
