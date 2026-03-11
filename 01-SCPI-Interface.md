@@ -137,7 +137,7 @@ QUES bits are set in real-time during streaming and cleared when streaming stops
 | SYSTem:COMMunicate:LAN:MAC? | Get device MAC address | SYSTem:COMMunicate:LAN:MAC? | SCPI_LANMacGet | 
 | SYSTem:COMMunicate:LAN:MAC | Set custom MAC address (not implemented) | - | SCPI_NotImplemented | 
 | SYSTem:COMMunicate:LAN:CONnected? | Check if WiFi is connected (not implemented) | - | SCPI_NotImplemented | 
-| SYSTem:COMMunicate:LAN:HOST? | Get device hostname | SYSTem:COMMunicate:LAN:HOST? | SCPI_LANHostnameGet | 
+| SYSTem:COMMunicate:LAN:HOST? | Get device hostname (returns runtime hostname with MAC suffix, e.g. "DAQiFi-95A7") | SYSTem:COMMunicate:LAN:HOST? | SCPI_LANHostnameGet |
 | SYSTem:COMMunicate:LAN:HOST | Set device hostname (not implemented) | - | SCPI_NotImplemented | 
 | SYSTem:COMMunicate:LAN:SSID? | Get WiFi SSID | SYSTem:COMMunicate:LAN:SSID? | SCPI_LANSsidGet | 
 | SYSTem:COMMunicate:LAN:SSID | Set WiFi SSID to connect to | SYSTem:COMMunicate:LAN:SSID "MyNetwork" | SCPI_LANSsidSet |
@@ -161,6 +161,15 @@ QUES bits are set in real-time during streaming and cleared when streaming stops
 - WiFi must be enabled (`ENAbled 1`) and applied (`APPLY`) for changes to take effect
 - Settings must be saved (`SAVE`) to persist across power cycles
 - The device must be in POWERED_UP state (power state 1) for WiFi to operate
+
+### Automatic SSID/Hostname MAC Suffix
+
+When the SSID or hostname is the bare default "DAQiFi", the firmware automatically appends the last 4 hex digits of the device's MAC address to make each device distinguishable on the network (e.g. "DAQiFi-95A7"). This applies to:
+
+- **AP SSID**: The broadcast network name visible to WiFi clients
+- **DHCP hostname**: The device name reported to routers and network discovery tools (DHCP Option 12)
+
+The suffix is applied on every WiFi init and reinit (including after `APPLY`), so factory resets and default values always get the suffix. User-customized values (anything other than bare "DAQiFi") are preserved without modification. The `HOST?` and `SSID?` queries return the suffixed values.
 ## ADC Commands
 | SCPI Command | Description | Example | Firmware Callback |
 | -- | -- | -- | -- |
