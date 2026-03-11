@@ -30,9 +30,9 @@
 | SYSTem:ERRor:NEXT? | Alias for SYSTem:ERRor? | SYSTem:ERRor:NEXT? | SCPI_SystemErrorNextQ |
 | SYSTem:ERRor:COUNt? | Get number of errors in the SCPI error queue (non-destructive) | SYSTem:ERRor:COUNt? | SCPI_SystemErrorCountQ |
 | SYSTem:VERSion? | Get SCPI standard version (returns "1999.0") | SYSTem:VERSion? | SCPI_SystemVersionQ |
-| STATus:QUEStionable? | Get questionable event register (clears on read) | STATus:QUEStionable? | SCPI_StatusQuestionableEventQ |
-| STATus:QUEStionable:EVENt? | Get questionable event register (clears on read) | STATus:QUEStionable:EVENt? | SCPI_StatusQuestionableEventQ |
-| STATus:QUEStionable:CONDition? | Get questionable condition register (real-time, does not clear on read) | STATus:QUEStionable:CONDition? | SCPI_StatusQuestionableConditionQ |
+| STATus:QUEStionable? | Get questionable event register (clears on read) | STATus:QUEStionable? | SCPI_QuesEventQ |
+| STATus:QUEStionable:EVENt? | Get questionable event register (clears on read) | STATus:QUEStionable:EVENt? | SCPI_QuesEventQ |
+| STATus:QUEStionable:CONDition? | Get questionable condition register (real-time, does not clear on read) | STATus:QUEStionable:CONDition? | SCPI_QuesConditionQ |
 | STATus:QUEStionable:ENABle | Set questionable status enable mask | STATus:QUEStionable:ENABle 255 | SCPI_StatusQuestionableEnable |
 | STATus:QUEStionable:ENABle? | Get questionable status enable mask | STATus:QUEStionable:ENABle? | SCPI_StatusQuestionableEnableQ |
 | STATus:OPERation? | Get operation event register (clears on read). Shorthand for STATus:OPERation:EVENt? per SCPI standard. Returns 0 until firmware sets condition bits. | STATus:OPERation? | SCPI_StatusOperationEventQ |
@@ -41,6 +41,31 @@
 | STATus:OPERation:ENABle | Set operation status enable mask (controls which bits propagate to *STB?) | STATus:OPERation:ENABle 255 | SCPI_StatusOperationEnable |
 | STATus:OPERation:ENABle? | Get operation status enable mask | STATus:OPERation:ENABle? | SCPI_StatusOperationEnableQ |
 | STATus:PRESet | Reset all status enable registers to default values | STATus:PRESet | SCPI_StatusPreset |
+
+### OPERation Condition Register Bits
+
+The firmware sets these bits in the OPER condition register to reflect real-time device state:
+
+| Bit | Value | Name | Description |
+|-----|-------|------|-------------|
+| 4   | 16    | Measuring | Streaming/measuring is active |
+| 10  | 1024  | SD Logging | SD card logging is active |
+
+Bits are set on `StartStreamData` and cleared on `StopStreamData`.
+
+### QUEStionable Condition Register Bits
+
+The firmware sets these bits in the QUES condition register to reflect streaming health:
+
+| Bit | Value | Name | Description |
+|-----|-------|------|-------------|
+| 4   | 16    | Data Loss | Windowed sample loss >= threshold (default 5%, configurable via `SYST:STR:LOSS:THREshold`) |
+| 8   | 256   | USB Overflow | USB circular buffer overflow detected |
+| 9   | 512   | WiFi Overflow | WiFi circular buffer overflow detected |
+| 10  | 1024  | SD Overflow | SD write failure detected |
+| 11  | 2048  | Encoder Fail | Encoder returned 0 bytes with data available |
+
+QUES bits are set in real-time during streaming and cleared when streaming stops. The QUES CONDition register reflects current health; the QUES EVENt register latches transitions (clears on read).
 
 ## System Commands
 | SCPI Command | Description | Example | Firmware Callback |
@@ -177,6 +202,10 @@
 | SYSTem:STReam:INTerface? | Get current streaming interface | SYSTem:STReam:INTerface? | SCPI_GetStreamInterface |
 | SYSTem:STReam:STATS? | Get streaming loss/throughput statistics (see response fields below) | SYSTem:STReam:STATS? | SCPI_GetStreamStats |
 | SYSTem:STReam:CLEARSTATS | Clear all streaming statistics counters | SYSTem:STReam:CLEARSTATS | SCPI_ClearStreamStats |
+| SYSTem:STReam:LOSS:THREshold | Set sample-loss percentage threshold that triggers QUES data-loss bit (range 1-100, default 5) | SYSTem:STReam:LOSS:THREshold 10 | SCPI_SetLossThreshold |
+| SYSTem:STReam:LOSS:THREshold? | Get current loss threshold percentage | SYSTem:STReam:LOSS:THREshold? | SCPI_GetLossThreshold |
+| SYSTem:STReam:LOSS:WINDow | Set flow window size override (0 = auto, 20-10000 = explicit). Auto = clamp(freq×2, 20, 10000). Takes effect at next streaming start. | SYSTem:STReam:LOSS:WINDow 500 | SCPI_SetFlowWindow |
+| SYSTem:STReam:LOSS:WINDow? | Get current flow window size override (0 = auto) | SYSTem:STReam:LOSS:WINDow? | SCPI_GetFlowWindow |
 
 ### Streaming Statistics Response Fields
 
@@ -193,6 +222,7 @@
 | EncoderFailures | uint32 | Encode attempts that returned 0 bytes with data available |
 | SampleLossPercent | uint32 | `QueueDroppedSamples / (TotalSamples + Dropped) * 100` |
 | ByteLossPercent | uint32 | `(USB + WiFi + SD dropped) / TotalBytesStreamed * 100` (can exceed 100% with multiple active outputs) |
+| WindowLossPercent | uint32 | Sliding-window sample loss percentage (0-100), updated every N samples. Window size = `clamp(freq×2, 20, 10000)` or explicit override via `SYST:STR:LOSS:WINDow`. Threshold for QUES bit 4 configurable via `SYST:STR:LOSS:THREshold` (default 5%). |
 
 **Session lifecycle:** Stats are cleared automatically when a new streaming session starts (`StartStreamData`). They are preserved after `StopStreamData` so the user can query them. A `LOG_E` summary is automatically written at session end if any data was lost (retrieve via `SYSTem:LOG?`).
 
