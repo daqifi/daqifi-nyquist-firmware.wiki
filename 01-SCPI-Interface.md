@@ -197,22 +197,32 @@ The suffix is applied on every WiFi init and reinit (including after `APPLY`), s
 ## Data Output Precision
 | SCPI Command | Description | Example | Firmware Callback |
 | -- | -- | -- | -- |
-| CONFigure:DATA:PRECision | Set voltage output precision for CSV/JSON encoders. 0 = integer millivolts (fast path), 1-10 = volts with N decimal places. Default: 4. | CONF:DATA:PREC 4 | SCPI_SetDataPrecision |
+| CONFigure:DATA:PRECision | Set voltage output precision. 0 = integer millivolts (fast path), 1-10 = volts with N decimal places. | CONF:DATA:PREC 4 | SCPI_SetDataPrecision |
 | CONFigure:DATA:PRECision? | Get current voltage output precision | CONF:DATA:PREC? | SCPI_GetDataPrecision |
+| CONFigure:DATA:SAVE | Save current precision to NVM (persists across reboots) | CONF:DATA:SAVE | SCPI_SaveDataPrecision |
+| CONFigure:DATA:LOAD | Load precision from NVM | CONF:DATA:LOAD | SCPI_LoadDataPrecision |
 
 **Precision Values:**
 | Value | Unit | Format Example | Notes |
 | -- | -- | -- | -- |
 | 0 | millivolts (integer) | `1221` | Backwards compatible, fastest output path |
 | 1-3 | volts | `1.2`, `1.22`, `1.221` | Low precision |
-| 4 | volts | `1.2207` | **Default** — 0.1mV resolution, preserves 12-bit ADC precision |
-| 5-6 | volts | `1.22070`, `1.220703` | Higher precision |
-| 7-10 | volts | `1.2207031` ... | Reserved for future 32-bit ADC support |
+| 4 | volts | `1.2207` | **Default (NQ1)** — 0.1mV resolution, preserves 12-bit ADC |
+| 5-6 | volts | `1.22070`, `1.220703` | **Default 6 (NQ3)** — 18-bit ADC (AD7609) |
+| 7-10 | volts | `1.2207031` ... | **Default 7 (NQ2)** — 24-bit ADC (AD7173) |
+
+**Board-Specific Defaults:**
+| Board | ADC | Resolution | Default Precision |
+| -- | -- | -- | -- |
+| NQ1 | MC12bADC | 12-bit | 4 |
+| NQ3 | AD7609 | 18-bit | 6 |
+| NQ2 | AD7173 | 24-bit | 7 |
 
 **Notes:**
-- Setting is runtime-only (resets to default 4 on device reboot)
-- Applies to CSV and JSON streaming formats only (protobuf is unaffected)
+- Applied systemwide: CSV streaming, JSON streaming, and SCPI voltage queries (`MEAS:VOLT:DC?`, `SOUR:VOLT:LEV?`)
+- Protobuf streaming is unaffected
 - Can be changed while streaming is active; takes effect on the next encoded sample
+- Use `CONF:DATA:SAVE` to persist across reboots; otherwise resets to board default
 
 ## SPI Commands
 | SCPI Command | Description | Example | Firmware Callback |
