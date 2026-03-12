@@ -192,7 +192,27 @@ The suffix is applied on every WiFi init and reinit (including after `APPLY`), s
 | CONFigure:ADC:LOADcal | Loads user calibration values from NVM | CONFigure:ADC:LOADcal | SCPI_ADCCalLoad | 
 | CONFigure:ADC:LOADFcal | Loads factory calibration values from NVM | CONFigure:ADC:LOADFcal | SCPI_ADCCalFLoad | 
 | CONFigure:ADC:USECal | Select factory (0) or user (1) calibration values | CONFigure:ADC:USECal 1 | SCPI_ADCUseCalSet | 
-| CONFigure:ADC:USECal? | Get calibration mode: factory (0) or user (1) | CONFigure:ADC:USECal? | SCPI_ADCUseCalGet | 
+| CONFigure:ADC:USECal? | Get calibration mode: factory (0) or user (1) | CONFigure:ADC:USECal? | SCPI_ADCUseCalGet |
+
+## Data Output Precision
+| SCPI Command | Description | Example | Firmware Callback |
+| -- | -- | -- | -- |
+| CONFigure:DATA:PRECision | Set voltage output precision for CSV/JSON encoders. 0 = integer millivolts (fast path), 1-10 = volts with N decimal places. Default: 4. | CONF:DATA:PREC 4 | SCPI_SetDataPrecision |
+| CONFigure:DATA:PRECision? | Get current voltage output precision | CONF:DATA:PREC? | SCPI_GetDataPrecision |
+
+**Precision Values:**
+| Value | Unit | Format Example | Notes |
+| -- | -- | -- | -- |
+| 0 | millivolts (integer) | `1221` | Backwards compatible, fastest output path |
+| 1-3 | volts | `1.2`, `1.22`, `1.221` | Low precision |
+| 4 | volts | `1.2207` | **Default** — 0.1mV resolution, preserves 12-bit ADC precision |
+| 5-6 | volts | `1.22070`, `1.220703` | Higher precision |
+| 7-10 | volts | `1.2207031` ... | Reserved for future 32-bit ADC support |
+
+**Notes:**
+- Setting is runtime-only (resets to default 4 on device reboot)
+- Applies to CSV and JSON streaming formats only (protobuf is unaffected)
+- Can be changed while streaming is active; takes effect on the next encoded sample
 
 ## SPI Commands
 | SCPI Command | Description | Example | Firmware Callback |
