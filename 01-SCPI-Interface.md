@@ -281,6 +281,7 @@ The suffix is applied on every WiFi init and reinit (including after `APPLY`), s
 | SYSTem:STORage:SD:MAXSize | Set maximum file size in bytes before auto-split. Prevents FAT32 4GB limit issues. Range: 1000 bytes to 4GB, or 0 for filesystem maximum. Default: 3.9GB (FAT32-safe). Setting 0 uses safe 3.9GB limit. Files split sequentially: data.csv → data-0001.csv, data-0002.csv, etc. | SYSTem:STORage:SD:MAXSize 2000000000<br>SYSTem:STORage:SD:MAXSize 0 | SCPI_StorageSDMaxSizeSet |
 | SYSTem:STORage:SD:MAXSize? | Query current maximum file size setting. Returns bytes. | SYSTem:STORage:SD:MAXSize? | SCPI_StorageSDMaxSizeGet |
 | SYSTem:STORage:SD:SPACe? | Query SD card free and total space. Returns two values: free bytes, total bytes. Routes through SD card manager state machine (works even when SD is disabled). | SYSTem:STORage:SD:SPACe? | SCPI_StorageSDSpaceGet |
+| SYSTem:STORage:SD:ABORt | Abort an in-progress SD file transfer (GET). Closes the file cleanly. No-op if no transfer is active. | SYST:STOR:SD:ABOR | SCPI_StorageSDAbort |
 
 **SD Card Logging Example:**
 ```
