@@ -194,13 +194,13 @@ The suffix is applied on every WiFi init and reinit (including after `APPLY`), s
 | CONFigure:ADC:USECal | Select factory (0) or user (1) calibration values | CONFigure:ADC:USECal 1 | SCPI_ADCUseCalSet | 
 | CONFigure:ADC:USECal? | Get calibration mode: factory (0) or user (1) | CONFigure:ADC:USECal? | SCPI_ADCUseCalGet |
 
-## Data Output Precision
+## Voltage Output Precision
 | SCPI Command | Description | Example | Firmware Callback |
 | -- | -- | -- | -- |
-| CONFigure:DATA:PRECision | Set voltage output precision. 0 = integer millivolts (fast path), 1-10 = volts with N decimal places. | CONF:DATA:PREC 4 | SCPI_SetDataPrecision |
-| CONFigure:DATA:PRECision? | Get current voltage output precision | CONF:DATA:PREC? | SCPI_GetDataPrecision |
-| CONFigure:DATA:SAVE | Save current precision to NVM (persists across reboots) | CONF:DATA:SAVE | SCPI_SaveDataPrecision |
-| CONFigure:DATA:LOAD | Load precision from NVM | CONF:DATA:LOAD | SCPI_LoadDataPrecision |
+| CONFigure:VOLTage:PRECision | Set voltage output precision. 0 = integer millivolts, 1-10 = volts with N decimal places. | CONF:VOLT:PREC 4 | SCPI_SetDataPrecision |
+| CONFigure:VOLTage:PRECision? | Get current voltage output precision | CONF:VOLT:PREC? | SCPI_GetDataPrecision |
+| CONFigure:VOLTage:SAVE | Save current precision to NVM (persists across reboots) | CONF:VOLT:SAVE | SCPI_SaveDataPrecision |
+| CONFigure:VOLTage:LOAD | Load precision from NVM | CONF:VOLT:LOAD | SCPI_LoadDataPrecision |
 
 **Precision Values:**
 | Value | Unit | Format Example | Notes |
