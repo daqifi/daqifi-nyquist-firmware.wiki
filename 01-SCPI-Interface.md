@@ -283,6 +283,13 @@ The suffix is applied on every WiFi init and reinit (including after `APPLY`), s
 | SYSTem:STORage:SD:MAXSize? | Query current maximum file size setting. Returns bytes. | SYSTem:STORage:SD:MAXSize? | SCPI_StorageSDMaxSizeGet |
 | SYSTem:STORage:SD:SPACe? | Query SD card free and total space. Returns two values: free bytes, total bytes. Routes through SD card manager state machine (works even when SD is disabled). | SYSTem:STORage:SD:SPACe? | SCPI_StorageSDSpaceGet |
 | SYSTem:STORage:SD:ABORt | Abort an in-progress SD file transfer (GET). Closes the file cleanly. No-op if no transfer is active. | SYST:STOR:SD:ABOR | SCPI_StorageSDAbort |
+| SYSTem:STORage:SD:INFO? | Query SD card identification (CID register). Returns comma-separated fields: MID (manufacturer ID), OID (OEM string), PNM (product name), PRV (product revision M.N), PSN (serial number), MDT (manufacturing date YYYY/MM). Returns SCPI error if no card present or CID unavailable. | SYST:STOR:SD:INFO? | SCPI_StorageSDInfo |
+
+**SD Card INFO Response Example:**
+```
+3,"SD",SR256,8.4,2818572288,2023/6
+```
+Fields: MID=3 (SanDisk), OID="SD", Product="SR256", Revision=8.4, Serial=2818572288, Date=2023/June
 
 **SD Card Logging Example:**
 ```
