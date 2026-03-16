@@ -245,6 +245,8 @@ The suffix is applied on every WiFi init and reinit (including after `APPLY`), s
 | SYSTem:STReam:LOSS:THREshold? | Get current loss threshold percentage | SYSTem:STReam:LOSS:THREshold? | SCPI_GetLossThreshold |
 | SYSTem:STReam:LOSS:WINDow | Set flow window size override (0 = auto, 20-10000 = explicit). Auto = clamp(freq×2, 20, 10000). Takes effect at next streaming start. | SYSTem:STReam:LOSS:WINDow 500 | SCPI_SetFlowWindow |
 | SYSTem:STReam:LOSS:WINDow? | Get current flow window size override (0 = auto) | SYSTem:STReam:LOSS:WINDow? | SCPI_GetFlowWindow |
+| SYSTem:STReam:TESTpattern | Set test pattern mode: 0=off (real ADC), 1=counter, 2=midscale, 3=fullscale, 4=walking, 5=triangle, 6=sine | SYSTem:STReam:TESTpattern 1 | SCPI_SetTestPattern |
+| SYSTem:STReam:TESTpattern? | Query current test pattern (0=disabled) | SYSTem:STReam:TESTpattern? | SCPI_GetTestPattern |
 
 ### Streaming Statistics Response Fields
 
@@ -266,6 +268,33 @@ The suffix is applied on every WiFi init and reinit (including after `APPLY`), s
 **Session lifecycle:** Stats are cleared automatically when a new streaming session starts (`StartStreamData`). They are preserved after `StopStreamData` so the user can query them. A `LOG_E` summary is automatically written at session end if any data was lost (retrieve via `SYSTem:LOG?`).
 
 **Thread safety:** 64-bit counters use critical sections for atomic updates on 32-bit PIC32MZ. `STATS?` returns an atomic snapshot of all fields.
+
+### Test Pattern Streaming Mode
+
+Test pattern mode replaces real ADC values with synthetic data for deterministic regression testing and benchmarking. The real ISR timing is preserved — patterns only override the ADC value field.
+
+**SCPI Commands:**
+```bash
+SYSTem:STReam:TESTpattern <pattern>   # Set pattern (0=off, 1-6)
+SYSTem:STReam:TESTpattern?            # Query current pattern
+```
+
+**Pattern Types:**
+
+| Pattern | Name | Value Generated | Use Case |
+|---------|------|----------------|----------|
+| 0 | Off | Real ADC data | Normal operation |
+| 1 | Counter | `(sampleCount + channelId) % (adcMax+1)` | Integrity verification — PC can predict exact values |
+| 2 | Midscale | `adcMax / 2` | Consistent encoding size across CSV/JSON/ProtoBuf |
+| 3 | Fullscale | `adcMax` | Worst-case ProtoBuf variable-length encoding |
+| 4 | Walking | `(sampleCount * (channelId+1)) % (adcMax+1)` | Multi-channel visual verification |
+| 5 | Triangle | Ramps 0→adcMax→0, period=2*(adcMax+1) | Realistic waveform, staggered per channel |
+| 6 | Sine | 256-sample sine wave, scaled to [0, adcMax] | Realistic signal testing, 45° phase offset per channel |
+
+- `adcMax` is derived from the board's ADC module resolution (4096 for MC12bADC 12-bit, 262144 for AD7609 18-bit)
+- Pattern is runtime-only (not persisted to NVM, resets on reboot)
+- Sample counter resets at each `StartStreamData` for deterministic sessions
+- All encoding formats and output interfaces work normally with test patterns
 
 ## SD Logging Commands
 | SCPI Command | Description | Example | Firmware Callback |
