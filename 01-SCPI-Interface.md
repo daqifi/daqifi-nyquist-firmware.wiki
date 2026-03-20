@@ -94,6 +94,17 @@ QUES bits are set in real-time during streaming and cleared when streaming stops
 | SYSTem:POWer:OTG? | Get OTG boost mode status (0=off, 1=on) | SYSTem:POWer:OTG? | SCPI_GetOTGMode |
 | SYSTem:POWer:OTG | Set OTG boost mode:<br>• **0** = Disable OTG<br>• **1** = Enable battery boost operation<br><br>**Notes:**<br>• OTG provides 5V output from battery<br>• Cannot be enabled while USB is connected<br>• Disable when no longer needed to save battery | SYSTem:POWer:OTG 1 | SCPI_SetOTGMode |
 | SYSTem:FORce5V5POWer:STATe | Force enable/disable external 5V supply (overrides automatic control) | SYSTem:FORce5V5POWer:STATe 1 | SCPI_Force5v5PowerStateSet |
+| SYSTem:POWer:AUTO:EXTernal | Set auto-external power behavior | SYSTem:POWer:AUTO:EXTernal 1 | SCPI_SetAutoExtPower |
+| SYSTem:POWer:AUTO:EXTernal? | Query auto-external power setting | SYSTem:POWer:AUTO:EXTernal? | SCPI_GetAutoExtPower |
+
+### BQ24297 Battery Charger Diagnostics
+| SCPI Command | Description | Example | Firmware Callback |
+| -- | -- | -- | -- |
+| SYSTem:POWer:BQ:REGisters? | Dump all BQ24297 registers (REG00-REG0A hex values) | SYSTem:POWer:BQ:REGisters? | SCPI_BQ24297Registers |
+| SYSTem:POWer:BQ:ILIM | Set IINLIM directly (0=100mA, 2=500mA, 6=2A, 7=3A) | SYSTem:POWer:BQ:ILIM 2 | SCPI_BQ24297SetILIM |
+| SYSTem:POWer:BQ:DPDM | Force D+/D- re-detection. **WARNING:** Disrupts USB connection — requires cable replug to recover. Diagnostic only. | SYSTem:POWer:BQ:DPDM | SCPI_BQ24297ForceDPDM |
+| SYSTem:POWer:BQ:FAULTCLear | Clear latched BQ24297 fault flags | SYSTem:POWer:BQ:FAULTCLear | SCPI_BQ24297FaultClear |
+| SYSTem:POWer:BQ:DIAGnostics? | Comprehensive diagnostics: battery state, registers, GPIO, IINLIM state machine, power state, VBUS level. Note: reads REG09 which clears latched fault flags. | SYSTem:POWer:BQ:DIAGnostics? | SCPI_BQ24297Diagnostics |
 
 ## DIO Commands
 | SCPI Command | Description | Example | Firmware Callback |
@@ -193,6 +204,23 @@ The suffix is applied on every WiFi init and reinit (including after `APPLY`), s
 | CONFigure:ADC:LOADFcal | Loads factory calibration values from NVM | CONFigure:ADC:LOADFcal | SCPI_ADCCalFLoad | 
 | CONFigure:ADC:USECal | Select factory (0) or user (1) calibration values | CONFigure:ADC:USECal 1 | SCPI_ADCUseCalSet | 
 | CONFigure:ADC:USECal? | Get calibration mode: factory (0) or user (1) | CONFigure:ADC:USECal? | SCPI_ADCUseCalGet |
+
+## DAC Commands (NQ3 Only)
+| SCPI Command | Description | Example | Firmware Callback |
+| -- | -- | -- | -- |
+| SOURce:VOLTage:LEVel | Set DAC channel voltage. Two params: channel,voltage. Or one param: set all channels. | SOURce:VOLTage:LEVel 0,5.0 | SCPI_DACVoltageSet |
+| SOURce:VOLTage:LEVel? | Query DAC channel voltage. Optional param: channel number. Omit for all channels. | SOURce:VOLTage:LEVel? 0 | SCPI_DACVoltageGet |
+| CONFigure:DAC:UPDATE | Update all DAC outputs (apply pending voltage changes) | CONFigure:DAC:UPDATE | SCPI_DACUpdate |
+| CONFigure:DAC:chanCALM | Set DAC channel calibration slope | CONFigure:DAC:chanCALM 0,1.0 | SCPI_DACChanCalmSet |
+| CONFigure:DAC:chanCALM? | Get DAC channel calibration slope | CONFigure:DAC:chanCALM? 0 | SCPI_DACChanCalmGet |
+| CONFigure:DAC:chanCALB | Set DAC channel calibration offset | CONFigure:DAC:chanCALB 0,0.0 | SCPI_DACChanCalbSet |
+| CONFigure:DAC:chanCALB? | Get DAC channel calibration offset | CONFigure:DAC:chanCALB? 0 | SCPI_DACChanCalbGet |
+| CONFigure:DAC:USECal | Select factory (0) or user (1) DAC calibration | CONFigure:DAC:USECal 1 | SCPI_DACUseCalSet |
+| CONFigure:DAC:USECal? | Get DAC calibration mode | CONFigure:DAC:USECal? | SCPI_DACUseCalGet |
+| CONFigure:DAC:SAVEcal | Save user DAC calibration to NVM | CONFigure:DAC:SAVEcal | SCPI_DACCalSave |
+| CONFigure:DAC:LOADcal | Load user DAC calibration from NVM | CONFigure:DAC:LOADcal | SCPI_DACCalLoad |
+| CONFigure:DAC:SAVEFcal | Save factory DAC calibration to NVM | CONFigure:DAC:SAVEFcal | SCPI_DACCalFSave |
+| CONFigure:DAC:LOADFcal | Load factory DAC calibration from NVM | CONFigure:DAC:LOADFcal | SCPI_DACCalFLoad |
 
 ## Voltage Output Precision
 | SCPI Command | Description | Example | Firmware Callback |
@@ -299,7 +327,8 @@ SYSTem:STReam:TESTpattern?            # Query current pattern
 ## SD Logging Commands
 | SCPI Command | Description | Example | Firmware Callback |
 | -- | -- | -- | -- |
-| SYSTem:STORage:SD:ENAble | Enable (1) or disable (0) SD card. USB+SD streaming is automatic when SD logging configured. WiFi+SD streaming blocked (SPI bus conflict). | SYSTem:STORage:SD:ENAble 1 | SCPI_StorageSDEnableSet |
+| SYSTem:STORage:SD:ENAble | Enable (1) or disable (0) SD card. WiFi+SD streaming blocked (SPI bus conflict). Cannot disable while SD is busy. | SYSTem:STORage:SD:ENAble 1 | SCPI_StorageSDEnableSet |
+| SYSTem:STORage:SD:ENAble? | Query SD card enable status (0=disabled, 1=enabled) | SYSTem:STORage:SD:ENAble? | SCPI_StorageSDEnableGet |
 | SYSTem:STORage:SD:LOGging | Set filename for SD card logging. File is opened in overwrite mode (not append). | SYSTem:STORage:SD:LOGging "data.csv" | SCPI_StorageSDLoggingSet |
 | SYSTem:STORage:SD:LISt? | List all files on SD card. Returns chunked output to handle large directories. Optional parameter: directory path. | SYSTem:STORage:SD:LIST?<br>SYSTem:STORage:SD:LIST? "DAQiFi" | SCPI_StorageSDListDir |
 | SYSTem:STORage:SD:GET | Retrieve file contents from SD card. Parameter: filename in quotes. | SYSTem:STORage:SD:GET "data.csv" | SCPI_StorageSDGetData |
@@ -325,17 +354,15 @@ Fields: MID=3 (SanDisk), OID="SD", Product="SR256", Revision=8.4, Serial=2818572
 SYSTem:POWer:STATe 1
 SYSTem:STORage:SD:ENAble 1
 SYSTem:STORage:SD:LOGging "test.csv"
-SYSTem:STReam:FORmat 2
-CONFigure:ADC:CHANnel 4,1
+SYSTem:STReam:INTerface 2      // Set output to SD card
+SYSTem:STReam:FORmat 2          // CSV format
+CONFigure:ADC:CHANnel 0,1
 SYSTem:StartStreamData 100
-// Data streams to USB AND logs to SD automatically
+// Data logs to SD card
 SYSTem:StopStreamData
-SYSTem:STORage:SD:LIST?
-// File appears in listing
+SYSTem:STORage:SD:LISt?         // File appears in listing
 SYSTem:STORage:SD:GET "test.csv"
-// Retrieve file contents
-SYSTem:STORage:SD:DEL "test.csv"
-// Delete file
+SYSTem:STORage:SD:DELete "test.csv"
 ```
 
 ## FreeRTOS Commands
@@ -427,24 +454,26 @@ PWM:CHannel:DUTY 0,50
 # Power up
 SYSTem:POWer:STATe 1
 
-# Disable WiFi (required for SD)
-SYSTem:COMMunicate:LAN:ENAbled 0
-SYSTem:COMMunicate:LAN:APPLY
-
-# Enable SD logging
+# Enable SD card and set filename
 SYSTem:STORage:SD:ENAble 1
-SYSTem:STORage:SD:LOGging "test_data.bin"
+SYSTem:STORage:SD:LOGging "data.csv"
 
-# Configure format and channels
-SYSTem:STReam:FORmat 1
-ENAble:VOLTage:DC 0,1
+# Set streaming to SD interface and CSV format
+SYSTem:STReam:INTerface 2
+SYSTem:STReam:FORmat 2
 
-# Start logging
-SYSTem:StartStreamData 10
+# Enable ADC channel(s)
+CONFigure:ADC:CHANnel 0,1
+
+# Start logging at 100 Hz
+SYSTem:StartStreamData 100
 
 # Stop and retrieve data
 SYSTem:StopStreamData
-SYSTem:STORage:SD:GET "test_data.bin"
+SYSTem:STORage:SD:LISt?
+SYSTem:STORage:SD:GET "data.csv"
 ```
+
+**Note:** WiFi does not need to be disabled for SD logging. However, WiFi *streaming* (`SYSTem:STReam:INTerface 1` or `3`) cannot be used simultaneously with SD logging due to shared SPI bus. WiFi firmware update is also blocked while SD is busy.
 
  
