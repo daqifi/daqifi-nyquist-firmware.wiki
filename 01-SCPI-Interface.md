@@ -301,6 +301,8 @@ The suffix is applied on every WiFi init and reinit (including after `APPLY`), s
 
 **Thread safety:** 64-bit counters use critical sections for atomic updates on 32-bit PIC32MZ. `STATS?` returns an atomic snapshot of all fields.
 
+**Per-interface coverage:** WiFi has full pipeline tracking (BytesSent/BytesConfirmed/SendErrors/PartialSends) because the radio transport is non-deterministic. USB and SD only track buffer overflow drops — their transports are deterministic (USB CDC is protocol-ACKed, SD writes are synchronous), so "sent == confirmed" by definition.
+
 ### Test Pattern Streaming Mode
 
 Test pattern mode replaces real ADC values with synthetic data for deterministic regression testing and benchmarking. The real ISR timing is preserved — patterns only override the ADC value field.
