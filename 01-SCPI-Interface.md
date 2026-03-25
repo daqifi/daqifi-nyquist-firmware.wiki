@@ -288,6 +288,12 @@ The suffix is applied on every WiFi init and reinit (including after `APPLY`), s
 | UsbDroppedBytes | uint32 | Bytes lost due to USB circular buffer full (16KB) |
 | WifiDroppedBytes | uint32 | Bytes lost due to WiFi circular buffer full (5.6KB) |
 | SdDroppedBytes | uint32 | Bytes lost due to SD write timeout or partial write |
+| SdWriteCalls | uint32 | Total `disk_write()` invocations |
+| SdWriteSectors | uint32 | Total sectors written to SD card |
+| SdBytesWritten | uint64 | Total bytes confirmed written to SD card |
+| SdWriteErrors | uint32 | `disk_write()` failures (covers CRC rejects, timeouts, all FatFS-level errors) |
+| SdWriteMaxLatencyMs | uint32 | Worst-case single write latency in milliseconds |
+| SdWriteAlignedCopies | uint32 | Writes requiring cacheable→aligned buffer copy (performance penalty indicator) |
 | WifiTcpBytesSent | uint64 | Bytes accepted by WiFi radio `send()` (WiFi streaming only). Safe for multi-day sessions. |
 | WifiTcpBytesConfirmed | uint64 | Bytes confirmed delivered by WiFi radio callback. If less than WifiTcpBytesSent, data was lost inside the radio module. |
 | WifiTcpSendErrors | uint32 | WiFi send callback errors (negative sentBytes — real failures) |
