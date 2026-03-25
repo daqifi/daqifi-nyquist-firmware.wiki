@@ -81,7 +81,7 @@ QUES bits are set in real-time during streaming and cleared when streaming stops
 | SYSTem:ECHO | Set echo for use with terminal/human readable. Default = 1. | SYSTem:ECHO -1 turns off all echoed characters. SYSTem:ECHO 0 turns off echo but leaves DAQiFi> prompt. SYSTem:ECHO 1 turns on echo.  | SCPI_SetEcho | | SYSTem:ECHO? | Get echo status | SYSTem:ECHO? | SCPI_GetEcho |
 | SYSTem:FORceBoot | Force device to enter bootloader mode for firmware updates | SYSTem:FORceBoot | SCPI_ForceBootloader |
 | SYSTem:SERialNUMber? | Get device serial number in SCPI hex format (#H prefix followed by 16 hex digits) | SYSTem:SERialNUMber? | SCPI_GetSerialNumber |
-| SYSTem:USB:SetTransparentMode | Set USB transparent mode for WINC1500 firmware updates (0=SCPI mode, 1=transparent mode) | SYSTem:USB:SetTransparentMode 0 | SCPI_UsbSetTransparentMode |
+| SYSTem:USB:SetTransparentMode | Set USB transparent mode for WiFi radio firmware updates (0=SCPI mode, 1=transparent mode) | SYSTem:USB:SetTransparentMode 0 | SCPI_UsbSetTransparentMode |
 | SYSTem:COMMunication:TCPIP:CONTROL? | (not implemented) | - | SCPI_NotImplemented |
 
 ## Power Commands
@@ -164,7 +164,7 @@ QUES bits are set in real-time during streaming and cleared when streaming stops
 | SYSTem:COMMunicate:LAN:SAVE | Save current WiFi settings to NVM (allow settings to persist after power-off) | SYSTem:COMMunicate:LAN:SAVE | SCPI_LANSettingsSave | 
 | SYSTem:COMMunicate:LAN:FACRESET | Load factory default WiFi settings (SSID="DAQiFi", Open security, etc.) | SYSTem:COMMunicate:LAN:FACRESET | SCPI_LANSettingsFactoryLoad |
 | SYSTem:COMMunicate:LAN:GETChipInfo? | Get WiFi module chip information as JSON: ChipId, firmware version, and build date | SYSTem:COMMunicate:LAN:GETChipInfo? | SCPI_LANGetChipInfo |
-| SYSTem:COMMUnicate:LAN:FWUpdate | Sets the serial interface to transparent mode for WINC1500 WiFi module firmware updates, bypassing the SCPI interface.<br><br>**Command Sequence to enter WINC FW update mode:**<br>1. SYSTem:POWer:STATe 1 <br>2. SYSTem:COMMUnicate:LAN:FWUpdate <br>3. SYSTem:COMMUnicate:LAN:APPLY <br><br>**Now, flash using the MCHP winc_flash_tool.cmd**<br><br>**Command Sequence to exit WINC FW update mode:**<br>1. SYSTem:USB:SetTransparentMode 0<br>2. SYSTem:COMMunicate:LAN:ENabled 1<br>3. SYSTem:COMMUnicate:LAN:APPLY<br><br>**Note:** This uses the same transparent mode functionality as SYSTem:USB:SetTransparentMode | | |
+| SYSTem:COMMUnicate:LAN:FWUpdate | Sets the serial interface to transparent mode for WiFi radio WiFi module firmware updates, bypassing the SCPI interface.<br><br>**Command Sequence to enter WINC FW update mode:**<br>1. SYSTem:POWer:STATe 1 <br>2. SYSTem:COMMUnicate:LAN:FWUpdate <br>3. SYSTem:COMMUnicate:LAN:APPLY <br><br>**Now, flash using the MCHP winc_flash_tool.cmd**<br><br>**Command Sequence to exit WINC FW update mode:**<br>1. SYSTem:USB:SetTransparentMode 0<br>2. SYSTem:COMMunicate:LAN:ENabled 1<br>3. SYSTem:COMMUnicate:LAN:APPLY<br><br>**Note:** This uses the same transparent mode functionality as SYSTem:USB:SetTransparentMode | | |
 
 ### WiFi Command Notes
 
@@ -288,9 +288,9 @@ The suffix is applied on every WiFi init and reinit (including after `APPLY`), s
 | UsbDroppedBytes | uint32 | Bytes lost due to USB circular buffer full (16KB) |
 | WifiDroppedBytes | uint32 | Bytes lost due to WiFi circular buffer full (5.6KB) |
 | SdDroppedBytes | uint32 | Bytes lost due to SD write timeout or partial write |
-| WincBytesSent | uint32 | Bytes accepted by WINC1500 `send()` (WiFi streaming only) |
-| WincBytesConfirmed | uint32 | Bytes confirmed delivered by WINC1500 callback. If less than WincBytesSent, data was lost inside the WINC module. |
-| WincSendErrors | uint32 | WINC send callback errors (negative sentBytes or partial sends) |
+| WifiTcpBytesSent | uint32 | Bytes accepted by WiFi radio `send()` (WiFi streaming only) |
+| WifiTcpBytesConfirmed | uint32 | Bytes confirmed delivered by WiFi radio callback. If less than WifiTcpBytesSent, data was lost inside the WINC module. |
+| WifiTcpSendErrors | uint32 | WINC send callback errors (negative sentBytes or partial sends) |
 | EncoderFailures | uint32 | Encode attempts that returned 0 bytes with data available |
 | SampleLossPercent | uint32 | `QueueDroppedSamples / (TotalSamples + Dropped) * 100` |
 | ByteLossPercent | uint32 | `(USB + WiFi + SD dropped) / TotalBytesStreamed * 100` (can exceed 100% with multiple active outputs) |
