@@ -288,9 +288,9 @@ The suffix is applied on every WiFi init and reinit (including after `APPLY`), s
 | UsbDroppedBytes | uint32 | Bytes lost due to USB circular buffer full (16KB) |
 | WifiDroppedBytes | uint32 | Bytes lost due to WiFi circular buffer full (5.6KB) |
 | SdDroppedBytes | uint32 | Bytes lost due to SD write timeout or partial write |
-| WifiTcpBytesSent | uint32 | Bytes accepted by WiFi radio `send()` (WiFi streaming only) |
-| WifiTcpBytesConfirmed | uint32 | Bytes confirmed delivered by WiFi radio callback. If less than WifiTcpBytesSent, data was lost inside the WINC module. |
-| WifiTcpSendErrors | uint32 | WINC send callback errors (negative sentBytes or partial sends) |
+| WifiTcpBytesSent | uint64 | Bytes accepted by WiFi radio `send()` (WiFi streaming only). Safe for multi-day sessions. |
+| WifiTcpBytesConfirmed | uint64 | Bytes confirmed delivered by WiFi radio callback. If less than WifiTcpBytesSent, data was lost inside the radio module. |
+| WifiTcpSendErrors | uint32 | WiFi send callback errors (negative sentBytes or partial sends) |
 | EncoderFailures | uint32 | Encode attempts that returned 0 bytes with data available |
 | SampleLossPercent | uint32 | `QueueDroppedSamples / (TotalSamples + Dropped) * 100` |
 | ByteLossPercent | uint32 | `(USB + WiFi + SD dropped) / TotalBytesStreamed * 100` (can exceed 100% with multiple active outputs) |
