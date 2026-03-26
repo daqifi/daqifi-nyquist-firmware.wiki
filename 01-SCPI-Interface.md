@@ -336,6 +336,44 @@ SYSTem:STReam:TESTpattern?            # Query current pattern
 - Sample counter resets at each `StartStreamData` for deterministic sessions
 - All encoding formats and output interfaces work normally with test patterns
 
+## Dynamic Memory Management Commands
+
+Buffer sizes and sample pool depth are configurable at runtime to optimize RAM usage for specific streaming scenarios. All settings take effect at the next `StartStreamData`. Settings are runtime-only (not persisted to NVM, reset on reboot to safe defaults). All setters reject changes while streaming is active.
+
+| SCPI Command | Description | Range | Default | Firmware Callback |
+| -- | -- | -- | -- | -- |
+| SYSTem:MEMory:SD:BUFfer \<bytes\> | Set SD circular buffer size | 4096-65536, multiple of 512 | 32768 | SCPI_SetMemSdBuf |
+| SYSTem:MEMory:SD:BUFfer? | Query SD circular buffer size | | | SCPI_GetMemSdBuf |
+| SYSTem:MEMory:WIFI:BUFfer \<bytes\> | Set WiFi circular buffer size | 1400-65536 | 14000 | SCPI_SetMemWifiBuf |
+| SYSTem:MEMory:WIFI:BUFfer? | Query WiFi circular buffer size | | | SCPI_GetMemWifiBuf |
+| SYSTem:MEMory:USB:BUFfer \<bytes\> | Set USB circular buffer size | 4096-65536 | 16384 | SCPI_SetMemUsbBuf |
+| SYSTem:MEMory:USB:BUFfer? | Query USB circular buffer size | | | SCPI_GetMemUsbBuf |
+| SYSTem:MEMory:SAMPle:POOL \<count\> | Set sample pool depth (0=auto) | 0 or 100-2000 | 500 (auto) | SCPI_SetMemSamplePool |
+| SYSTem:MEMory:SAMPle:POOL? | Query sample pool depth | | | SCPI_GetMemSamplePool |
+| SYSTem:MEMory:FREE? | Query full memory diagnostics | | | SCPI_GetMemFree |
+| SYSTem:MEMory:AUTO | Auto-balance buffers for active interfaces | | | SCPI_MemAutoBalance |
+
+### Memory Diagnostics Response Fields
+
+`SYSTem:MEMory:FREE?` returns a comma-separated key:value response:
+
+| Field | Type | Description |
+| -- | -- | -- |
+| HeapTotal | uint32 | Total FreeRTOS heap size (284000 bytes) |
+| HeapFree | uint32 | Currently free heap bytes |
+| HeapUsed | uint32 | Currently used heap bytes |
+| HeapMinEverFree | uint32 | Lowest heap free since boot (high-water mark) |
+| CoherentPoolTotal | uint32 | Total DMA-safe coherent pool size (41984 bytes) |
+| CoherentPoolFree | uint32 | Free coherent pool bytes |
+| SamplePoolCount | uint32 | Current sample pool depth (number of samples) |
+| SamplePoolBytes | uint32 | Sample pool data memory (count x 208 bytes) |
+| SampleNextFreeBytes | uint32 | Free-list array memory (count x 2 bytes) |
+| SampleQueueBytes | uint32 | FreeRTOS queue overhead (estimated) |
+
+### Auto-Balance Algorithm
+
+`SYSTem:MEMory:AUTO` queries the active streaming interface (`SYSTem:STReam:INTerface`) and SD enable state, then allocates default buffer sizes only for enabled interfaces. Remaining heap (minus 20KB reserve) is allocated to the sample pool (clamped 100-2000). Returns the allocation as `"SD:<n>,WiFi:<n>,USB:<n>,Pool:<n>"`.
+
 ## SD Logging Commands
 | SCPI Command | Description | Example | Firmware Callback |
 | -- | -- | -- | -- |
