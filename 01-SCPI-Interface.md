@@ -352,6 +352,7 @@ Buffer sizes and sample pool depth are configurable at runtime to optimize RAM u
 | SYSTem:MEMory:SAMPle:POOL? | Query sample pool depth | | | SCPI_GetMemSamplePool |
 | SYSTem:MEMory:FREE? | Query full memory diagnostics | | | SCPI_GetMemFree |
 | SYSTem:MEMory:AUTO | Auto-balance buffers for active interfaces | | | SCPI_MemAutoBalance |
+| SYSTem:MEMory:STACk? | Query all task stack high-water marks | | | SCPI_GetStackStats |
 
 ### Memory Diagnostics Response Fields
 
