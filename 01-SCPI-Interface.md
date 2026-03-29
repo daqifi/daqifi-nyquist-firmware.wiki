@@ -336,6 +336,33 @@ SYSTem:STReam:TESTpattern?            # Query current pattern
 - Sample counter resets at each `StartStreamData` for deterministic sessions
 - All encoding formats and output interfaces work normally with test patterns
 
+### Streaming Throughput Benchmarking
+
+| SCPI Command | Description | Example | Firmware Callback |
+| -- | -- | -- | -- |
+| SYSTem:STReam:BENCHmark \<0\|1\> | Enable (1) or disable (0) benchmark mode. Bypasses frequency cap for throughput testing. Lowers ISR task priority for fair scheduling. | SYST:STR:BENCH 1 | SCPI_SetBenchmarkMode |
+| SYSTem:STReam:BENCHmark? | Query benchmark mode (0=normal, 1=uncapped) | SYST:STR:BENCH? | SCPI_GetBenchmarkMode |
+| SYSTem:STReam:THRoughput \<freq\>,\<duration_sec\> | Self-contained benchmark: enables benchmark mode + test pattern 2, streams for duration, stops, returns all stats. Blocks SCPI during execution. | SYST:STR:THR 5000,10 | SCPI_RunThroughputBench |
+
+**Benchmark Mode Usage:**
+1. Enable test patterns: `SYST:STR:TESTpattern 2`
+2. Enable benchmark mode: `SYST:STR:BENCHmark 1`
+3. Start streaming at desired rate: `SYST:StartStreamData 11000`
+4. Wait, then stop: `SYST:StopStreamData`
+5. Check results: `SYST:STR:STATS?`
+6. Restore: `SYST:STR:BENCHmark 0`
+
+**Measured Zero-Loss Throughput Ceilings (NQ1):**
+
+| Interface | Format | Channels | Max Rate | KB/s |
+|-----------|--------|----------|--------:|-----:|
+| USB | CSV | 1 | 13 kHz | 210 |
+| USB | CSV | 16 | 3 kHz | 775 |
+| USB | PB | 1 | 5 kHz | 61 |
+| USB | PB | 16 | 3 kHz | 114 |
+| WiFi | PB | 16 | 1 kHz | 49 |
+| WiFi | CSV | 16 | 1 kHz | 206 |
+
 ## Dynamic Memory Management Commands
 
 Buffer sizes and sample pool depth are configurable at runtime to optimize RAM usage for specific streaming scenarios. All settings take effect at the next `StartStreamData`. Settings are runtime-only (not persisted to NVM, reset on reboot to safe defaults). All setters reject changes while streaming is active.
