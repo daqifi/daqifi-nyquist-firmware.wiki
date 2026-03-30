@@ -77,6 +77,9 @@ QUES bits are set in real-time during streaming and cleared when streaming stops
 | SYSTem:LOG? | Get system log entries (dumps all, clears buffer). Independent from SCPI error queue. 64 entries x 128 bytes, circular buffer. | SYSTem:LOG? | SCPI_SysLogGet |
 | SYSTem:LOG:CLEar | Clear log buffer without reading | SYSTem:LOG:CLEar | SCPI_SysLogClear |
 | SYSTem:LOG:TEST | Add test messages to log buffer (for verification) | SYSTem:LOG:TEST | SCPI_SysLogTest |
+| SYSTem:LOG:LEVel | Set runtime log level for a module. Module names: POWER, WIFI, SD, USB, SCPI, ADC, DAC, STREAM, ENCODER, GENERAL. Levels: 0=NONE, 1=ERROR, 2=INFO, 3=DEBUG. Each module is clamped to its compile-time ceiling (USB ceiling=1). Runtime-only, resets on reboot. | SYST:LOG:LEV STREAM,2 | SCPI_SysLogLevelSet |
+| SYSTem:LOG:LEVel? | Query runtime log level. With module name returns integer level; without parameter dumps all modules with levels and ceilings. | SYST:LOG:LEV? STREAM / SYST:LOG:LEV? | SCPI_SysLogLevelGet |
+| SYSTem:LOG:LEVel:ALL | Set all modules to the same runtime log level. Each module still clamped to its compile-time ceiling. | SYST:LOG:LEV:ALL 3 | SCPI_SysLogLevelAllSet |
 | SYSTem:LOG:CMDHistory? | Get recent SCPI command history | SYSTem:LOG:CMDHistory? | SCPI_SysLogCmdHistory |
 | SYSTem:ECHO | Set echo for use with terminal/human readable. Default = 1. | SYSTem:ECHO -1 turns off all echoed characters. SYSTem:ECHO 0 turns off echo but leaves DAQiFi> prompt. SYSTem:ECHO 1 turns on echo.  | SCPI_SetEcho | | SYSTem:ECHO? | Get echo status | SYSTem:ECHO? | SCPI_GetEcho |
 | SYSTem:FORceBoot | Force device to enter bootloader mode for firmware updates | SYSTem:FORceBoot | SCPI_ForceBootloader |
