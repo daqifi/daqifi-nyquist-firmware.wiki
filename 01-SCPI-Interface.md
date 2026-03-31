@@ -74,10 +74,10 @@ QUES bits are set in real-time during streaming and cleared when streaming stops
 | help | Display available SCPI commands | help | SCPI_Help |
 | SYSTem:SYSInfoPB? | Returns protobuf message with board information - actual message fields are listed below this section | SYSTem:SYSInfoPB? | SCPI_SysInfoGet |
 | SYSTem:INFo? | Get human-readable system information including detailed power state names (STANDBY, POWERED_UP, etc.), battery voltage, charge state, network config, and system status | SYSTem:INFo? | SCPI_SystemInfo |
-| SYSTem:LOG? | Get system log entries (dumps all, clears buffer). Independent from SCPI error queue. 64 entries x 128 bytes, circular buffer. | SYSTem:LOG? | SCPI_SysLogGet |
-| SYSTem:LOG:CLEar | Clear log buffer without reading | SYSTem:LOG:CLEar | SCPI_SysLogClear |
+| SYSTem:LOG? | Get system log entries (dumps all, clears buffer). Also resets one-shot suppression flags so ISR one-shot log sites can fire again. Independent from SCPI error queue. 64 entries x 128 bytes, circular buffer. | SYSTem:LOG? | SCPI_SysLogGet |
+| SYSTem:LOG:CLEar | Clear log buffer without reading. Also resets one-shot suppression flags. | SYSTem:LOG:CLEar | SCPI_SysLogClear |
 | SYSTem:LOG:TEST | Add test messages to log buffer (for verification) | SYSTem:LOG:TEST | SCPI_SysLogTest |
-| SYSTem:LOG:LEVel | Set runtime log level for a module. Module names: POWER, WIFI, SD, USB, SCPI, ADC, DAC, STREAM, ENCODER, GENERAL. Levels: 0=NONE, 1=ERROR, 2=INFO, 3=DEBUG. Each module is clamped to its compile-time ceiling (USB ceiling=1). Runtime-only, resets on reboot. | SYST:LOG:LEV STREAM,2 | SCPI_SysLogLevelSet |
+| SYSTem:LOG:LEVel | Set runtime log level for a module. Module names: POWER, WIFI, SD, USB, SCPI, ADC, DAC, STREAM, ENCODER, GENERAL. Levels: 0=NONE, 1=ERROR, 2=INFO, 3=DEBUG. Each module is clamped to its compile-time ceiling (all modules: DEBUG). Runtime-only, resets on reboot. | SYST:LOG:LEV STREAM,2 | SCPI_SysLogLevelSet |
 | SYSTem:LOG:LEVel? | Query runtime log level. With module name returns integer level; without parameter dumps all modules with levels and ceilings. | SYST:LOG:LEV? STREAM / SYST:LOG:LEV? | SCPI_SysLogLevelGet |
 | SYSTem:LOG:LEVel:ALL | Set all modules to the same runtime log level. Each module still clamped to its compile-time ceiling. | SYST:LOG:LEV:ALL 3 | SCPI_SysLogLevelAllSet |
 | SYSTem:LOG:CMDHistory? | Get recent SCPI command history | SYSTem:LOG:CMDHistory? | SCPI_SysLogCmdHistory |
