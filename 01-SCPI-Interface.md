@@ -394,12 +394,13 @@ Buffer sizes and sample pool depth are configurable at runtime to optimize RAM u
 
 | Field | Type | Description |
 | -- | -- | -- |
-| HeapTotal | uint32 | Total FreeRTOS heap size (284000 bytes) |
+| HeapTotal | uint32 | Total FreeRTOS heap size (75000 bytes) |
 | HeapFree | uint32 | Currently free heap bytes |
 | HeapUsed | uint32 | Currently used heap bytes |
 | HeapMinEverFree | uint32 | Lowest heap free since boot (high-water mark) |
-| CoherentPoolTotal | uint32 | Total DMA-safe coherent pool size (41984 bytes) |
+| CoherentPoolTotal | uint32 | Total DMA-safe coherent pool size (69632 bytes) |
 | CoherentPoolFree | uint32 | Free coherent pool bytes |
+| SdCircularSize | uint32 | Current SD circular buffer partition size (streaming pool) |
 | SamplePoolCount | uint32 | Current sample pool depth (number of samples) |
 | SamplePoolBytes | uint32 | Sample pool data memory (count x 208 bytes) |
 | SampleNextFreeBytes | uint32 | Free-list array memory (count x 2 bytes) |
@@ -407,7 +408,7 @@ Buffer sizes and sample pool depth are configurable at runtime to optimize RAM u
 
 ### Auto-Balance Algorithm
 
-`SYSTem:MEMory:AUTO` queries the active streaming interface (`SYSTem:STReam:INTerface`) and SD enable state, then allocates default buffer sizes only for enabled interfaces. Remaining heap (minus 20KB reserve) is allocated to the sample pool (clamped 100-2000). Returns the allocation as `"SD:<n>,WiFi:<n>,USB:<n>,Pool:<n>"`.
+`SYSTem:MEMory:AUTO` queries the active streaming interface (`SYSTem:STReam:INTerface`) and SD enable state, then allocates default buffer sizes only for enabled interfaces. Remaining streaming pool space goes to the sample pool (clamped 100-2000). Also re-partitions the coherent pool for SD DMA write buffer sizing (64KB when SD active, 8KB when inactive). Returns the allocation as `"SD:<n>,SdDma:<n>,WiFi:<n>,USB:<n>,Pool:<n>"`.
 
 ## SD Logging Commands
 | SCPI Command | Description | Example | Firmware Callback |
