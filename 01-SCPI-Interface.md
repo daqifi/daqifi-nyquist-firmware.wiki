@@ -130,31 +130,38 @@ QUES bits are set in real-time during streaming and cleared when streaming stops
 | PWM:CHannel:ENable? | Check if PWM is enabled in a channel. Parameter passed is the PWM channel number that needs to be checked. | PWM:CHannel:ENable? 0 | SCPI_PWMChannelEnableGet |
 
 ## WiFi Commands
+
+> **Note:** Commands marked **Requires WiFi powered** return `SCPI_ERROR_EXECUTION_ERROR` when WiFi is disabled (STANDBY mode). Configuration SET commands and queries for settings (SSID?, NETType?, SECurity?) work in any power state. In STA mode with DHCP, `ADDRess?`, `MASK?`, and `GATEway?` return DHCP-assigned values; use the `CONFigure:` variants to read user-configured values.
+
 | SCPI Command | Description | Example | Firmware Callback |
 | -- | -- | -- | -- |
 | SYSTem:COMMunicate:LAN:ENAbled? | Get WiFi enabled status (0=disabled, 1=enabled) | SYSTem:COMMunicate:LAN:ENAbled? | SCPI_LANEnabledGet |
 | SYSTem:COMMunicate:LAN:ENAbled | Enable or disable WiFi (0=disable, 1=enable) | SYSTem:COMMunicate:LAN:ENAbled 1 | SCPI_LANEnabledSet |
 | SYSTem:COMMunicate:LAN:NETType? | Get network type: 1 = NETWORK_TYPE_INFRASTRUCTURE <br>4 = NETWORK_TYPE_SOFT_AP | SYSTem:COMMunicate:LAN:NETType? | SCPI_LANNetTypeGet |
 | SYSTem:COMMunicate:LAN:NETType | Set network type: 1 = Infrastructure (connect to router) <br>4 = Soft AP (device creates access point) | SYSTem:COMMunicate:LAN:NETType 1 | SCPI_LANNetTypeSet |
-| SYSTem:COMMunicate:LAN:ADDRess? | Get device IP address | SYSTem:COMMunicate:LAN:ADDRess? | SCPI_LANAddrGet | 
-| SYSTem:COMMunicate:LAN:ADDRess | Set device IP address | SYSTem:COMMunicate:LAN:ADDRess "192.168.1.100" | SCPI_LANAddrSet | 
-| SYSTem:COMMunicate:LAN:MASK? | Get subnet mask | SYSTem:COMMunicate:LAN:MASK? | SCPI_LANMaskGet | 
-| SYSTem:COMMunicate:LAN:MASK | Set subnet mask | SYSTem:COMMunicate:LAN:MASK "255.255.255.0" | SCPI_LANMaskSet | 
-| SYSTem:COMMunicate:LAN:GATEway? | Get gateway IP address | SYSTem:COMMunicate:LAN:GATEway? | SCPI_LANGatewayGet | 
-| SYSTem:COMMunicate:LAN:GATEway | Set gateway IP address | SYSTem:COMMunicate:LAN:GATEway "192.168.1.1" | SCPI_LANGatewaySet | 
+| SYSTem:COMMunicate:LAN:ADDRess? | Get actual IP address (DHCP-assigned in STA mode). **Requires WiFi powered.** | SYSTem:COMMunicate:LAN:ADDRess? | SCPI_LANAddrGet |
+| SYSTem:COMMunicate:LAN:ADDRess | Set device IP address | SYSTem:COMMunicate:LAN:ADDRess "192.168.1.100" | SCPI_LANAddrSet |
+| SYSTem:COMMunicate:LAN:CONFigure:ADDRess? | Get configured (pre-DHCP) IP address | SYSTem:COMMunicate:LAN:CONF:ADDR? | SCPI_LANConfAddrGet |
+| SYSTem:COMMunicate:LAN:MASK? | Get actual subnet mask (DHCP-assigned in STA mode). **Requires WiFi powered.** | SYSTem:COMMunicate:LAN:MASK? | SCPI_LANMaskGet |
+| SYSTem:COMMunicate:LAN:MASK | Set subnet mask | SYSTem:COMMunicate:LAN:MASK "255.255.255.0" | SCPI_LANMaskSet |
+| SYSTem:COMMunicate:LAN:CONFigure:MASK? | Get configured (pre-DHCP) subnet mask | SYSTem:COMMunicate:LAN:CONF:MASK? | SCPI_LANConfMaskGet |
+| SYSTem:COMMunicate:LAN:GATEway? | Get actual gateway IP (DHCP-assigned in STA mode). **Requires WiFi powered.** | SYSTem:COMMunicate:LAN:GATEway? | SCPI_LANGatewayGet |
+| SYSTem:COMMunicate:LAN:GATEway | Set gateway IP address | SYSTem:COMMunicate:LAN:GATEway "192.168.1.1" | SCPI_LANGatewaySet |
+| SYSTem:COMMunicate:LAN:CONFigure:GATEway? | Get configured (pre-DHCP) gateway IP | SYSTem:COMMunicate:LAN:CONF:GATE? | SCPI_LANConfGatewayGet | 
 | SYSTem:COMMunicate:LAN:IPV6? | Get IPv6 support status (not implemented) | - | SCPI_NotImplemented |
 | SYSTem:COMMunicate:LAN:IPV6 | Set IPv6 support (not implemented) | - | SCPI_NotImplemented |
 | SYSTem:COMMunicate:LAN:DNS1? | Get primary DNS server (not implemented) | - | SCPI_NotImplemented |
 | SYSTem:COMMunicate:LAN:DNS1 | Set primary DNS server (not implemented) | - | SCPI_NotImplemented |
 | SYSTem:COMMunicate:LAN:DNS2? | Get secondary DNS server (not implemented) | - | SCPI_NotImplemented | 
 | SYSTem:COMMunicate:LAN:DNS2 | Set secondary DNS server (not implemented) | - | SCPI_NotImplemented | 
-| SYSTem:COMMunicate:LAN:MAC? | Get device MAC address | SYSTem:COMMunicate:LAN:MAC? | SCPI_LANMacGet | 
+| SYSTem:COMMunicate:LAN:MAC? | Get device MAC address. **Requires WiFi powered.** | SYSTem:COMMunicate:LAN:MAC? | SCPI_LANMacGet | 
 | SYSTem:COMMunicate:LAN:MAC | Set custom MAC address (not implemented) | - | SCPI_NotImplemented | 
 | SYSTem:COMMunicate:LAN:CONnected? | Check if WiFi is connected (not implemented) | - | SCPI_NotImplemented | 
 | SYSTem:COMMunicate:LAN:HOST? | Get device hostname (returns runtime hostname with MAC suffix, e.g. "DAQiFi-95A7") | SYSTem:COMMunicate:LAN:HOST? | SCPI_LANHostnameGet |
 | SYSTem:COMMunicate:LAN:HOST | Set device hostname (not implemented) | - | SCPI_NotImplemented | 
-| SYSTem:COMMunicate:LAN:SSID? | Get WiFi SSID | SYSTem:COMMunicate:LAN:SSID? | SCPI_LANSsidGet | 
+| SYSTem:COMMunicate:LAN:SSID? | Get WiFi SSID | SYSTem:COMMunicate:LAN:SSID? | SCPI_LANSsidGet |
 | SYSTem:COMMunicate:LAN:SSID | Set WiFi SSID to connect to | SYSTem:COMMunicate:LAN:SSID "MyNetwork" | SCPI_LANSsidSet |
+| SYSTem:COMMunicate:LAN:SSIDSTR? | Get WiFi signal strength (RSSI %). **Requires WiFi powered.** | SYSTem:COMMunicate:LAN:SSIDSTR? | SCPI_LANSsidStrengthGet |
 | SYSTem:COMMunicate:LAN:AvSSIDScan | Scan for available WiFi networks (not implemented) | - | SCPI_NotImplemented |
 | SYSTem:COMMunicate:LAN:AvSSID? | Get list of available WiFi networks from scan (not implemented) | - | SCPI_NotImplemented | 
 | SYSTem:COMMunicate:LAN:SECurity? | Get security type: 0 = OPEN, 3 = WPA_AUTO_WITH_PASS_PHRASE<br>(Other options deprecated or not implemented) | SYSTem:COMMunicate:LAN:SECurity? | SCPI_LANSecurityGet | 
