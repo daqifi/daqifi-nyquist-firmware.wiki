@@ -309,13 +309,20 @@ The suffix is applied on every WiFi init and reinit (including after `APPLY`), s
 | WifiTcpSendErrors | uint32 | WiFi send callback errors (negative sentBytes — real failures) |
 | WifiTcpPartialSends | uint32 | Partial sends (callback confirmed fewer bytes than requested — normal TCP segmentation, indicates link pressure) |
 | EncoderFailures | uint32 | Encode attempts that returned 0 bytes with data available |
+| TimerISRCalls | uint64 | Actual streaming timer ISR entry count this session ([#265](https://github.com/daqifi/daqifi-nyquist-firmware/issues/265)). Distinguishes "timer firing at requested rate" from downstream bottlenecks. Invariant: `TimerISRCalls == TotalSamplesStreamed + QueueDroppedSamples`. Compare against `freq × duration` to detect rate-limiting at the PIC32MZ ~90 kHz hardware ceiling. |
 | SampleLossPercent | uint32 | `QueueDroppedSamples / (TotalSamples + Dropped) * 100` |
 | ByteLossPercent | uint32 | `(USB + WiFi + SD dropped) / TotalBytesStreamed * 100` (can exceed 100% with multiple active outputs) |
 | WindowLossPercent | uint32 | Sliding-window sample loss percentage (0-100), updated every N samples. Window size = `clamp(freq×2, 20, 10000)` or explicit override via `SYST:STR:LOSS:WINDow`. Threshold for QUES bit 4 configurable via `SYST:STR:LOSS:THREshold` (default 5%). |
 
 **Session lifecycle:** Stats are cleared automatically when a new streaming session starts (`StartStreamData`). They are preserved after `StopStreamData` so the user can query them. A `LOG_E` summary is automatically written at session end if any data was lost (retrieve via `SYSTem:LOG?`).
 
-**Thread safety:** 64-bit counters use critical sections for atomic updates on 32-bit PIC32MZ. `STATS?` returns an atomic snapshot of all fields.
+**Thread safety:** 64-bit counters use critical sections for atomic updates on 32-bit PIC32MZ. `STATS?` returns an atomic snapshot of all fields. `TimerISRCalls` lives in a separate volatile global written only by the timer ISR (priority 1, no concurrent writers); the snapshot read is taken inside the same critical section, which blocks the timer ISR for coherent 64-bit access.
+
+**Diagnostic logic for `TimerISRCalls`:**
+- `TimerISRCalls < freq × duration` → timer is rate-limited (PIC32MZ ~90 kHz hardware ceiling for the streaming ISR + Harmony dispatch)
+- `TimerISRCalls == TotalSamples + QueueDropped` → every ISR is fully accounted for between the ISR and the deferred task
+- `QueueDroppedSamples > 0` → sample pool exhausted (encoder/output too slow for the rate the timer is firing)
+- `UsbDroppedBytes / SdDroppedBytes > 0` → encoder is fine but transport can't keep up
 
 **Per-interface coverage:** WiFi has full pipeline tracking (BytesSent/BytesConfirmed/SendErrors/PartialSends) because the radio transport is non-deterministic. USB and SD only track buffer overflow drops — their transports are deterministic (USB CDC is protocol-ACKed, SD writes are synchronous), so "sent == confirmed" by definition.
 
