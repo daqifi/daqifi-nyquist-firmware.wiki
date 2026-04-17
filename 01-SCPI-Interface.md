@@ -119,6 +119,47 @@ QUES bits are set in real-time during streaming and cleared when streaming stops
 | DIO:PORt:ENAble | Enables Digital Port. This command should be used everytime a new DIO needs to be used, before using commands like DIO:PORt:DIRection, and DIO:PORt:STATe. The parameter passed should be '1' to Enable the DIO port. | DIO:PORt:ENAble 1 | SCPI_GPIOEnableSet |
 | DIO:PORt:ENAble? | Gets Digital Port Enabled State. | DIO:PORt:ENAble? | SCPI_GPIOEnableGet |
 
+## DIO Debug Probe Commands
+
+Lightweight framework for toggling or pulsing DIO pins from anywhere in the streaming pipeline to enable logic-analyzer timing analysis. While a probe is assigned to a DIO channel, that channel is owned exclusively — normal `DIO:PORt:STATe` / `DIO:PORt:DIRection` / PWM commands on an owned channel are rejected with `-200 Execution error`. Clearing a probe restores the user-configured state automatically.
+
+Two probe classes:
+- **Standard** probes 0–9 mapped 1:1 to DIO_0..DIO_9, permanently wired to streaming pipeline stages, controlled at runtime via these SCPI commands.
+- **Ad-hoc** probes 10–15 mapped 1:1 to DIO_10..DIO_15, compile-time only (set bits in `DIO_PROBE_ENABLE_MASK` in `BoardConfig.h`).
+
+Standard probe map — hardcoded call sites:
+
+| Probe | Stage |
+|-------|-------|
+| 0 | Streaming timer ISR entry |
+| 1 | ADC EOS ISR entry |
+| 2 | Deferred task wake |
+| 3 | Deferred task: alloc + channel loop + queue push |
+| 4 | Deferred task: ADC + DIO trigger |
+| 5 | ADC EOS task wake |
+| 6 | ADC EOS task: result read loop |
+| 7 | Encoder task wake |
+| 8 | Encoder: encode call |
+| 9 | Encoder: output write |
+
+Modes:
+- `OFF` — inert, no toggles
+- `TOGGLE` — flip pin on each call (use for event rate / cadence capture)
+- `PULSE` — drive HIGH on `PulseStart`, LOW on `PulseEnd` (use for duration capture)
+
+| SCPI Command | Description | Example | Firmware Callback |
+| -- | -- | -- | -- |
+| SYSTem:DIOProbe:ASSign | Assign a standard probe (0–9) to a mode (OFF / TOGGLE / PULSE). Channel = probe id. Rejects if PWM is active on the target channel. | SYSTem:DIOProbe:ASSign 0,TOGGLE | SCPI_DioProbeAssign |
+| SYSTem:DIOProbe:ASSign? | Query a probe's current mode. Works for standard (0–9) and ad-hoc (10–15) probes. Returns `OFF`, `TOGGLE`, or `PULSE`. | SYSTem:DIOProbe:ASSign? 0 | SCPI_DioProbeAssignGet |
+| SYSTem:DIOProbe:CLEar | Release a standard probe, return the channel to normal DIO control. | SYSTem:DIOProbe:CLEar 0 | SCPI_DioProbeClear |
+| SYSTem:DIOProbe:CLEar:ALL | Release all 10 standard probes (ad-hoc probes are not affected). | SYSTem:DIOProbe:CLEar:ALL | SCPI_DioProbeClearAll |
+| SYSTem:DIOProbe:PIPELine | Set all 10 standard probes to the given mode in one call. Convenience for capturing the full pipeline. | SYSTem:DIOProbe:PIPELine TOGGLE | SCPI_DioProbePipeline |
+| SYSTem:DIOProbe:LIST? | Dump all 16 slots (10 standard + 6 ad-hoc) with channel, mode, and compile-time flag. | SYSTem:DIOProbe:LIST? | SCPI_DioProbeList |
+
+**Caps-only abbreviations**: `DIOProbe` abbreviates to `DIOP` (not `DIOPR`). `ASSign` → `ASS`, `CLEar` → `CLE`, `PIPELine` → `PIPEL`. E.g. `SYST:DIOP:ASS 0,TOGGLE`.
+
+See `docs/PIPELINE_TIMING.md` in the firmware repo for captured timing measurements and per-stage CPU-budget tables.
+
 ## PWM Commands
 | SCPI Command | Description | Example | Firmware Callback |
 | -- | -- | -- | -- |
