@@ -51,7 +51,7 @@ The firmware sets these bits in the OPER condition register to reflect real-time
 | 4   | 16    | Measuring | Streaming/measuring is active |
 | 10  | 1024  | SD Logging | SD card logging is active |
 
-Bits are set on `StartStreamData` and cleared on `StopStreamData`.
+Bits are set on `STR:START` and cleared on `STR:STOP`.
 
 ### QUEStionable Condition Register Bits
 
@@ -84,7 +84,7 @@ QUES bits are set in real-time during streaming and cleared when streaming stops
 | SYSTem:ECHO | Set echo for use with terminal/human readable. Default = 1. | SYSTem:ECHO -1 turns off all echoed characters. SYSTem:ECHO 0 turns off echo but leaves DAQiFi> prompt. SYSTem:ECHO 1 turns on echo.  | SCPI_SetEcho | | SYSTem:ECHO? | Get echo status | SYSTem:ECHO? | SCPI_GetEcho |
 | SYSTem:FORceBoot | Force device to enter bootloader mode for firmware updates | SYSTem:FORceBoot | SCPI_ForceBootloader |
 | SYSTem:SERialNUMber? | Get device serial number in SCPI hex format (#H prefix followed by 16 hex digits) | SYSTem:SERialNUMber? | SCPI_GetSerialNumber |
-| SYSTem:USB:SetTransparentMode | Set USB transparent mode for WiFi radio firmware updates (0=SCPI mode, 1=transparent mode) | SYSTem:USB:SetTransparentMode 0 | SCPI_UsbSetTransparentMode |
+| SYSTem:USB:TRANSparent:MODE | Set USB transparent mode for WiFi radio firmware updates (0=SCPI mode, 1=transparent mode) | SYSTem:USB:TRANSparent:MODE 0 | SCPI_UsbSetTransparentMode |
 | SYSTem:COMMunication:TCPIP:CONTROL? | (not implemented) | - | SCPI_NotImplemented |
 
 ## Power Commands
@@ -215,7 +215,7 @@ See `docs/PIPELINE_TIMING.md` in the firmware repo for captured timing measureme
 | SYSTem:COMMunicate:LAN:SAVE | Save current WiFi settings to NVM (allow settings to persist after power-off) | SYSTem:COMMunicate:LAN:SAVE | SCPI_LANSettingsSave | 
 | SYSTem:COMMunicate:LAN:FACRESET | Load factory default WiFi settings (SSID="DAQiFi", Open security, etc.) | SYSTem:COMMunicate:LAN:FACRESET | SCPI_LANSettingsFactoryLoad |
 | SYSTem:COMMunicate:LAN:GETChipInfo? | Get WiFi module chip information as JSON: ChipId, firmware version, and build date | SYSTem:COMMunicate:LAN:GETChipInfo? | SCPI_LANGetChipInfo |
-| SYSTem:COMMUnicate:LAN:FWUpdate | Sets the serial interface to transparent mode for WiFi radio WiFi module firmware updates, bypassing the SCPI interface.<br><br>**Command Sequence to enter WINC FW update mode:**<br>1. SYSTem:POWer:STATe 1 <br>2. SYSTem:COMMUnicate:LAN:FWUpdate <br>3. SYSTem:COMMUnicate:LAN:APPLY <br><br>**Now, flash using the MCHP winc_flash_tool.cmd**<br><br>**Command Sequence to exit WINC FW update mode:**<br>1. SYSTem:USB:SetTransparentMode 0<br>2. SYSTem:COMMunicate:LAN:ENabled 1<br>3. SYSTem:COMMUnicate:LAN:APPLY<br><br>**Note:** This uses the same transparent mode functionality as SYSTem:USB:SetTransparentMode | | |
+| SYSTem:COMMUnicate:LAN:FWUpdate | Sets the serial interface to transparent mode for WiFi radio WiFi module firmware updates, bypassing the SCPI interface.<br><br>**Command Sequence to enter WINC FW update mode:**<br>1. SYSTem:POWer:STATe 1 <br>2. SYSTem:COMMUnicate:LAN:FWUpdate <br>3. SYSTem:COMMUnicate:LAN:APPLY <br><br>**Now, flash using the MCHP winc_flash_tool.cmd**<br><br>**Command Sequence to exit WINC FW update mode:**<br>1. SYSTem:USB:TRANSparent:MODE 0<br>2. SYSTem:COMMunicate:LAN:ENabled 1<br>3. SYSTem:COMMUnicate:LAN:APPLY<br><br>**Note:** This uses the same transparent mode functionality as SYSTem:USB:TRANSparent:MODE | | |
 
 ### WiFi Command Notes
 
@@ -311,9 +311,9 @@ The suffix is applied on every WiFi init and reinit (including after `APPLY`), s
 ## Streaming Commands
 | SCPI Command | Description | Example | Firmware Callback |
 | -- | -- | -- | -- |
-| SYSTem:StartStreamData | Start streaming enabled channels at specified frequency | SYSTem:StartStreamData 100 | SCPI_StartStreaming | 
-| SYSTem:StopStreamData | Stop data streaming | SYSTem:StopStreamData | SCPI_StopStreaming | 
-| SYSTem:StreamData? | Check if streaming is active (0=stopped, 1=streaming) | SYSTem:StreamData? | SCPI_IsStreaming | 
+| SYSTem:STReam:START | Start streaming enabled channels at specified frequency | SYSTem:STReam:START 100 | SCPI_StartStreaming | 
+| SYSTem:STReam:STOP | Stop data streaming | SYSTem:STReam:STOP | SCPI_StopStreaming | 
+| SYSTem:STReam:DATA? | Check if streaming is active (0=stopped, 1=streaming) | SYSTem:STReam:DATA? | SCPI_IsStreaming | 
 | SYSTem:STReam:FORmat <br> \<format\>,\<TestData_Len\>| Argument 1: \<format\> <ul><li> 0 = Protobuf</li> <li> 1 = JSON</li><li> 2 = TestData</li></ul> <br> Argument 2 (optional):\<TestData_Len\><ul><li>Specifies the length of TestData.</li><li>This field is applicable only when \<format\> is set to 2 (TestData).</li><li>By default the \<TestData_Len\> = 0 (dynamic length which varies during run-time). The length of the TestData will be equal to the number of bytes written to the buffer upon calling Nanopb_Encode().</li></ul> Additional notes: TestData format is useful to run communication tests. In this mode, the program will first encode the stream data using Nanopb_Encode(), then fill up the write buffer with dummy data until it reaches the length specified by \<TestData_Len\>. The packet structure for TestData is demonstrated below: <br><br> Byte [0] - The first byte is always a '#', which indicates a header byte. <br><br> Byte [1] - Byte [4] - 32-bit tick in 1 millisecond resolution. <br><br> Byte [5] - Byte [6] - 16-bit cycle counter, increments every packet. Useful for packet loss detection. <br><br> Byte [7] - Byte [TestData_Len-5] - padded with Dummy Data. <br><br> Byte [TestData_Len-4] - Byte[TestData_Len-3] - 16-bit checksum using simple additive summation. <br><br> Byte [TestData_Len-2] - Byte[TestData_Len-1] - 2 bytes delimiter '\r\n' | SYSTem:STReam:FORmat 2,1000 <br> Sets the stream format to TestData with fixed length at 1000 bytes (maximum length). | SCPI_SetStreamFormat |
 | SYSTem:STReam:FORmat? | Get current stream format (0=Protobuf, 1=JSON, 2=CSV) | SYSTem:STReam:FORmat? | SCPI_GetStreamFormat |
 | SYSTem:STReam:INTerface | Set streaming output interface:<br>• 0 = USB<br>• 1 = WiFi<br>• 2 = SD card<br>• 3 = All (legacy mode)<br>Auto-detects source interface if not explicitly set. | SYSTem:STReam:INTerface 2 | SCPI_SetStreamInterface |
@@ -355,7 +355,7 @@ The suffix is applied on every WiFi init and reinit (including after `APPLY`), s
 | ByteLossPercent | uint32 | `(USB + WiFi + SD dropped) / TotalBytesStreamed * 100` (can exceed 100% with multiple active outputs) |
 | WindowLossPercent | uint32 | Sliding-window sample loss percentage (0-100), updated every N samples. Window size = `clamp(freq×2, 20, 10000)` or explicit override via `SYST:STR:LOSS:WINDow`. Threshold for QUES bit 4 configurable via `SYST:STR:LOSS:THREshold` (default 5%). |
 
-**Session lifecycle:** Stats are cleared automatically when a new streaming session starts (`StartStreamData`). They are preserved after `StopStreamData` so the user can query them. A `LOG_E` summary is automatically written at session end if any data was lost (retrieve via `SYSTem:LOG?`).
+**Session lifecycle:** Stats are cleared automatically when a new streaming session starts (`STR:START`). They are preserved after `STR:STOP` so the user can query them. A `LOG_E` summary is automatically written at session end if any data was lost (retrieve via `SYSTem:LOG?`).
 
 **Thread safety:** 64-bit counters use critical sections for atomic updates on 32-bit PIC32MZ. `STATS?` returns an atomic snapshot of all fields. `TimerISRCalls` lives in a separate volatile global written only by the timer ISR (priority 1, no concurrent writers); the snapshot read is taken inside the same critical section, which blocks the timer ISR for coherent 64-bit access.
 
@@ -391,7 +391,7 @@ SYSTem:STReam:TEST:PATtern?            # Query current pattern
 
 - `adcMax` = max raw ADC code = Resolution - 1 (4095 for MC12bADC 12-bit, 262143 for AD7609 18-bit)
 - Pattern is runtime-only (not persisted to NVM, resets on reboot)
-- Sample counter resets at each `StartStreamData` for deterministic sessions
+- Sample counter resets at each `STR:START` for deterministic sessions
 - All encoding formats and output interfaces work normally with test patterns
 
 ### Streaming Throughput Benchmarking
@@ -405,8 +405,8 @@ SYSTem:STReam:TEST:PATtern?            # Query current pattern
 **Benchmark Mode Usage:**
 1. Enable test patterns: `SYST:STR:TEST:PATtern 2`
 2. Enable benchmark mode: `SYST:STR:BENCHmark 1`
-3. Start streaming at desired rate: `SYST:StartStreamData 11000`
-4. Wait, then stop: `SYST:StopStreamData`
+3. Start streaming at desired rate: `SYST:STR:START 11000`
+4. Wait, then stop: `SYST:STR:STOP`
 5. Check results: `SYST:STR:STATS?`
 6. Restore: `SYST:STR:BENCHmark 0`
 
@@ -427,7 +427,7 @@ SYSTem:STReam:TEST:PATtern?            # Query current pattern
 
 ## Dynamic Memory Management Commands
 
-Buffer sizes and sample pool depth are configurable at runtime to optimize RAM usage for specific streaming scenarios. All settings take effect at the next `StartStreamData`. Settings are runtime-only (not persisted to NVM, reset on reboot to safe defaults). All setters reject changes while streaming is active.
+Buffer sizes and sample pool depth are configurable at runtime to optimize RAM usage for specific streaming scenarios. All settings take effect at the next `STR:START`. Settings are runtime-only (not persisted to NVM, reset on reboot to safe defaults). All setters reject changes while streaming is active.
 
 | SCPI Command | Description | Range | Default | Firmware Callback |
 | -- | -- | -- | -- | -- |
@@ -498,9 +498,9 @@ SYSTem:STORage:SD:FILE "test.csv"
 SYSTem:STReam:INTerface 2      // Set output to SD card
 SYSTem:STReam:FORmat 2          // CSV format
 CONFigure:ADC:CHANnel 0,1
-SYSTem:StartStreamData 100
+SYSTem:STReam:START 100
 // Data logs to SD card
-SYSTem:StopStreamData
+SYSTem:STReam:STOP
 SYSTem:STORage:SD:LISt?         // File appears in listing
 SYSTem:STORage:SD:GET "test.csv"
 SYSTem:STORage:SD:DELete "test.csv"
@@ -557,10 +557,10 @@ CONFigure:ADC:RANGe 0,10
 MEASure:VOLTage:DC? 0
 
 # Start streaming at 100Hz
-SYSTem:StartStreamData 100
+SYSTem:STReam:START 100
 
 # Stop streaming
-SYSTem:StopStreamData
+SYSTem:STReam:STOP
 ```
 
 ### Digital I/O Control
@@ -607,10 +607,10 @@ SYSTem:STReam:FORmat 2
 CONFigure:ADC:CHANnel 0,1
 
 # Start logging at 100 Hz
-SYSTem:StartStreamData 100
+SYSTem:STReam:START 100
 
 # Stop and retrieve data
-SYSTem:StopStreamData
+SYSTem:STReam:STOP
 SYSTem:STORage:SD:LISt?
 SYSTem:STORage:SD:GET "data.csv"
 ```
