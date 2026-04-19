@@ -324,8 +324,8 @@ The suffix is applied on every WiFi init and reinit (including after `APPLY`), s
 | SYSTem:STReam:LOSS:THREshold? | Get current loss threshold percentage | SYSTem:STReam:LOSS:THREshold? | SCPI_GetLossThreshold |
 | SYSTem:STReam:LOSS:WINDow | Set flow window size override (0 = auto, 20-10000 = explicit). Auto = clamp(freq×2, 20, 10000). Takes effect at next streaming start. | SYSTem:STReam:LOSS:WINDow 500 | SCPI_SetFlowWindow |
 | SYSTem:STReam:LOSS:WINDow? | Get current flow window size override (0 = auto) | SYSTem:STReam:LOSS:WINDow? | SCPI_GetFlowWindow |
-| SYSTem:STReam:TESTpattern | Set test pattern mode: 0=off (real ADC), 1=counter, 2=midscale, 3=fullscale, 4=walking, 5=triangle, 6=sine | SYSTem:STReam:TESTpattern 1 | SCPI_SetTestPattern |
-| SYSTem:STReam:TESTpattern? | Query current test pattern (0=disabled) | SYSTem:STReam:TESTpattern? | SCPI_GetTestPattern |
+| SYSTem:STReam:TEST:PATtern | Set test pattern mode: 0=off (real ADC), 1=counter, 2=midscale, 3=fullscale, 4=walking, 5=triangle, 6=sine | SYSTem:STReam:TEST:PATtern 1 | SCPI_SetTestPattern |
+| SYSTem:STReam:TEST:PATtern? | Query current test pattern (0=disabled) | SYSTem:STReam:TEST:PATtern? | SCPI_GetTestPattern |
 
 ### Streaming Statistics Response Fields
 
@@ -373,8 +373,8 @@ Test pattern mode replaces real ADC values with synthetic data for deterministic
 
 **SCPI Commands:**
 ```bash
-SYSTem:STReam:TESTpattern <pattern>   # Set pattern (0=off, 1-6)
-SYSTem:STReam:TESTpattern?            # Query current pattern
+SYSTem:STReam:TEST:PATtern <pattern>   # Set pattern (0=off, 1-6)
+SYSTem:STReam:TEST:PATtern?            # Query current pattern
 ```
 
 **Pattern Types:**
@@ -403,7 +403,7 @@ SYSTem:STReam:TESTpattern?            # Query current pattern
 | SYSTem:STReam:THRoughput \<freq\>,\<duration_sec\> | Self-contained benchmark: enables benchmark mode + test pattern 2, streams for duration, stops, returns all stats. Blocks SCPI during execution. | SYST:STR:THR 5000,10 | SCPI_RunThroughputBench |
 
 **Benchmark Mode Usage:**
-1. Enable test patterns: `SYST:STR:TESTpattern 2`
+1. Enable test patterns: `SYST:STR:TEST:PATtern 2`
 2. Enable benchmark mode: `SYST:STR:BENCHmark 1`
 3. Start streaming at desired rate: `SYST:StartStreamData 11000`
 4. Wait, then stop: `SYST:StopStreamData`
@@ -470,7 +470,7 @@ Buffer sizes and sample pool depth are configurable at runtime to optimize RAM u
 | -- | -- | -- | -- |
 | SYSTem:STORage:SD:ENAble | Enable (1) or disable (0) SD card. WiFi+SD streaming blocked (SPI bus conflict). Cannot disable while SD is busy. | SYSTem:STORage:SD:ENAble 1 | SCPI_StorageSDEnableSet |
 | SYSTem:STORage:SD:ENAble? | Query SD card enable status (0=disabled, 1=enabled) | SYSTem:STORage:SD:ENAble? | SCPI_StorageSDEnableGet |
-| SYSTem:STORage:SD:LOGging | Set filename for SD card logging. File is opened in overwrite mode (not append). | SYSTem:STORage:SD:LOGging "data.csv" | SCPI_StorageSDLoggingSet |
+| SYSTem:STORage:SD:FILE | Set filename for SD card logging. File is opened in overwrite mode (not append). | SYSTem:STORage:SD:FILE "data.csv" | SCPI_StorageSDLoggingSet |
 | SYSTem:STORage:SD:LISt? | List all files on SD card. Returns chunked output to handle large directories. Optional parameter: directory path. | SYSTem:STORage:SD:LIST?<br>SYSTem:STORage:SD:LIST? "DAQiFi" | SCPI_StorageSDListDir |
 | SYSTem:STORage:SD:GET | Retrieve file contents from SD card. Parameter: filename in quotes. | SYSTem:STORage:SD:GET "data.csv" | SCPI_StorageSDGetData |
 | SYSTem:STORage:SD:DELete | Delete a file from SD card. Parameter: filename in quotes. | SYSTem:STORage:SD:DEL "old.csv" | SCPI_StorageSDDelete |
@@ -494,7 +494,7 @@ Fields: MID=3 (SanDisk), OID="SD", Product="SR256", Revision=8.4, Serial=2818572
 ```
 SYSTem:POWer:STATe 1
 SYSTem:STORage:SD:ENAble 1
-SYSTem:STORage:SD:LOGging "test.csv"
+SYSTem:STORage:SD:FILE "test.csv"
 SYSTem:STReam:INTerface 2      // Set output to SD card
 SYSTem:STReam:FORmat 2          // CSV format
 CONFigure:ADC:CHANnel 0,1
@@ -597,7 +597,7 @@ SYSTem:POWer:STATe 1
 
 # Enable SD card and set filename
 SYSTem:STORage:SD:ENAble 1
-SYSTem:STORage:SD:LOGging "data.csv"
+SYSTem:STORage:SD:FILE "data.csv"
 
 # Set streaming to SD interface and CSV format
 SYSTem:STReam:INTerface 2
