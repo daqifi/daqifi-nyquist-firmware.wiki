@@ -319,7 +319,7 @@ The suffix is applied on every WiFi init and reinit (including after `APPLY`), s
 | SYSTem:STReam:INTerface | Set streaming output interface:<br>• 0 = USB<br>• 1 = WiFi<br>• 2 = SD card<br>• 3 = All (legacy mode)<br>Auto-detects source interface if not explicitly set. | SYSTem:STReam:INTerface 2 | SCPI_SetStreamInterface |
 | SYSTem:STReam:INTerface? | Get current streaming interface | SYSTem:STReam:INTerface? | SCPI_GetStreamInterface |
 | SYSTem:STReam:STATS? | Get streaming loss/throughput statistics (see response fields below) | SYSTem:STReam:STATS? | SCPI_GetStreamStats |
-| SYSTem:STReam:CLEARSTATS | Clear all streaming statistics counters | SYSTem:STReam:CLEARSTATS | SCPI_ClearStreamStats |
+| SYSTem:STReam:STATS:CLEar | Clear all streaming statistics counters | SYSTem:STReam:STATS:CLEar | SCPI_ClearStreamStats |
 | SYSTem:STReam:LOSS:THREshold | Set sample-loss percentage threshold that triggers QUES data-loss bit (range 1-100, default 5) | SYSTem:STReam:LOSS:THREshold 10 | SCPI_SetLossThreshold |
 | SYSTem:STReam:LOSS:THREshold? | Get current loss threshold percentage | SYSTem:STReam:LOSS:THREshold? | SCPI_GetLossThreshold |
 | SYSTem:STReam:LOSS:WINDow | Set flow window size override (0 = auto, 20-10000 = explicit). Auto = clamp(freq×2, 20, 10000). Takes effect at next streaming start. | SYSTem:STReam:LOSS:WINDow 500 | SCPI_SetFlowWindow |
