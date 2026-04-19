@@ -106,7 +106,7 @@ QUES bits are set in real-time during streaming and cleared when streaming stops
 | SYSTem:POWer:BQ:REGisters? | Dump all BQ24297 registers (REG00-REG0A hex values) | SYSTem:POWer:BQ:REGisters? | SCPI_BQ24297Registers |
 | SYSTem:POWer:BQ:ILIM | Set IINLIM directly (0=100mA, 2=500mA, 6=2A, 7=3A) | SYSTem:POWer:BQ:ILIM 2 | SCPI_BQ24297SetILIM |
 | SYSTem:POWer:BQ:DPDM | Force D+/D- re-detection. **WARNING:** Disrupts USB connection — requires cable replug to recover. Diagnostic only. | SYSTem:POWer:BQ:DPDM | SCPI_BQ24297ForceDPDM |
-| SYSTem:POWer:BQ:FAULTCLear | Clear latched BQ24297 fault flags | SYSTem:POWer:BQ:FAULTCLear | SCPI_BQ24297FaultClear |
+| SYSTem:POWer:BQ:FAULT:CLEar | Clear latched BQ24297 fault flags | SYSTem:POWer:BQ:FAULT:CLEar | SCPI_BQ24297FaultClear |
 | SYSTem:POWer:BQ:DIAGnostics? | Comprehensive diagnostics: battery state, registers, GPIO, IINLIM state machine, power state, VBUS level. Note: reads REG09 which clears latched fault flags. | SYSTem:POWer:BQ:DIAGnostics? | SCPI_BQ24297Diagnostics |
 
 ## DIO Commands
