@@ -210,7 +210,7 @@ See `docs/PIPELINE_TIMING.md` in the firmware repo for captured timing measureme
 | SYSTem:COMMunicate:LAN:PASs | Set WiFi password/passphrase (requires non-open security mode) | SYSTem:COMMunicate:LAN:PASs MyPassword123 | SCPI_LANPasskeySet | 
 | SYSTem:COMMunicate:LAN:PASSCHECK? | Check if given password matches stored password (returns 1 if match, 0 if not) | SYSTem:COMMunicate:LAN:PASSCHECK? MyPassword123 | SCPI_LANPasskeyGet | 
 | SYSTem:COMMunicate:LAN:DISPlay | Display network settings (not implemented) | - | SCPI_NotImplemented | 
-| SYSTem:COMMunicate:LAN:APPLY | Apply WiFi settings to device (required for network changes to take effect) | SYSTem:COMMunicate:LAN:APPLY | SCPI_LANSettingsApply | 
+| SYSTem:COMMunicate:LAN:APPLY | Apply WiFi settings to device (required for network changes to take effect). **After APPLY the WiFi module re-initializes, associates with the AP (STA mode) or starts the AP (AP mode), and brings the TCP server back up. Allow up to 20 s for the TCP server on port 9760 to accept connections; `SYST:COMM:LAN:ADDR?` may return the DHCP-assigned IP before TCP is actually listening.** | SYSTem:COMMunicate:LAN:APPLY | SCPI_LANSettingsApply | 
 | SYSTem:COMMunicate:LAN:LOAD | Load WiFi settings from NVM | SYSTem:COMMunicate:LAN:LOAD | SCPI_LANSettingsLoad | 
 | SYSTem:COMMunicate:LAN:SAVE | Save current WiFi settings to NVM (allow settings to persist after power-off) | SYSTem:COMMunicate:LAN:SAVE | SCPI_LANSettingsSave | 
 | SYSTem:COMMunicate:LAN:FACRESET | Load factory default WiFi settings (SSID="DAQiFi", Open security, etc.) | SYSTem:COMMunicate:LAN:FACRESET | SCPI_LANSettingsFactoryLoad |
@@ -223,6 +223,7 @@ See `docs/PIPELINE_TIMING.md` in the firmware repo for captured timing measureme
 - WiFi must be enabled (`ENAbled 1`) and applied (`APPLY`) for changes to take effect
 - Settings must be saved (`SAVE`) to persist across power cycles
 - The device must be in POWERED_UP state (power state 1) for WiFi to operate
+- **Post-APPLY timing:** the WiFi module takes time to re-initialize, associate/start, obtain DHCP, and reopen the TCP server on port 9760. Allow up to **~20 s** before attempting a client TCP connection — pinging may succeed earlier than TCP accepts, and `ADDR?` may report the DHCP IP before the TCP server is actually listening. A handy readiness pattern: after `APPLY`, poll `ADDR?` until it returns a non-default IP, then attempt `connect(ip, 9760)` with a short retry loop.
 
 ### Automatic SSID/Hostname MAC Suffix
 
