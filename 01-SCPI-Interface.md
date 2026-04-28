@@ -224,6 +224,7 @@ See `docs/PIPELINE_TIMING.md` in the firmware repo for captured timing measureme
 - Settings must be saved (`SAVE`) to persist across power cycles
 - The device must be in POWERED_UP state (power state 1) for WiFi to operate
 - **Post-APPLY timing:** the WiFi module takes time to re-initialize, associate/start, obtain DHCP, and reopen the TCP server on port 9760. Allow up to **~20 s** before attempting a client TCP connection — pinging may succeed earlier than TCP accepts, and `ADDR?` may report the DHCP IP before the TCP server is actually listening. A handy readiness pattern: after `APPLY`, poll `ADDR?` until it returns a non-default IP, then attempt `connect(ip, 9760)` with a short retry loop.
+- **APPLY as WINC reset:** internally `APPLY` triggers `WIFI_MANAGER_EVENT_REINIT`, which runs `WDRV_WINC_Close` → `WDRV_WINC_Deinitialize` → `wifi_manager_FixWincResetState()` (asserts `CHIP_EN`, deasserts `RESET_N` on the WINC GPIO pins). This is a true hardware reset of the WINC chip, not just a software state flush. Use `APPLY` to recover from a wedged WINC TCP stack (symptoms: ICMP ping still works but `connect()`/`accept()` on TCP all time out). `SYST:POWer:STATe 0`/`1` cycles board power but does not by itself drive the WINC reset GPIOs the same way; prefer `APPLY` for a targeted WINC-only recovery.
 
 ### Automatic SSID/Hostname MAC Suffix
 
