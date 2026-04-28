@@ -3,7 +3,7 @@
 | --- | --- | --- |
 | Octal | #Q77 | | 
 | Binary | #B11 | | 
-| String | "text", 'text' | String parameters with spaces must be enclosed in quotations. Example: SYSTem:COMMunicate:LAN:SSID "test me" NOTE: String parameters without spaces do not require quotations. |
+| String | "text", 'text' | String parameters must be enclosed in single or double quotes. **Always quote any free-form string** — filenames, paths, SSIDs, passwords, IP addresses, hostnames. Example: `SYSTem:COMMunicate:LAN:SSID "test me"`, `SYSTem:WIFI:IPERF:TCPClient "192.168.1.133",5001,10`, `SYSTem:STORage:SD:GET "data.csv"`. **Unquoted strings only work for plain SCPI keywords** (uppercase letters and digits, no dots, no special characters) such as `ON`/`OFF`/`AUTO`. A bare dotted-decimal IP like `192.168.1.133` is parsed as a malformed number and rejected with `-101 "Invalid character"` — quote it. |
 
 # List of SCPI Commands
 
