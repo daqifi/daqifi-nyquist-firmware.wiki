@@ -5,6 +5,21 @@
 | Binary | #B11 | | 
 | String | "text", 'text' | String parameters must be enclosed in single or double quotes. **Always quote any free-form string** — filenames, paths, SSIDs, passwords, IP addresses, hostnames. Example: `SYSTem:COMMunicate:LAN:SSID "test me"`, `SYSTem:WIFI:IPERF:TCPClient "192.168.1.133",5001,10`, `SYSTem:STORage:SD:GET "data.csv"`. **Unquoted strings only work for plain SCPI keywords** (uppercase letters and digits, no dots, no special characters) such as `ON`/`OFF`/`AUTO`. A bare dotted-decimal IP like `192.168.1.133` is parsed as a malformed number and rejected with `-101 "Invalid character"` — quote it. |
 
+# Quiescence Rule — No Queries During a Benchmarked Test
+
+**Send no SCPI commands while a streaming or iperf2 test is running.** Every
+query preempts the data path you're measuring (USB SCPI = priority 7; TCP
+SCPI runs on the WifiTask itself), so polling skews the result.
+
+The firmware preserves end-of-test stats in IDLE: `IPERF:STATs?` returns
+`gCtx.last_stats` (frozen by `FinalizeStats`); `STR:STATS?` survives across
+`StopStreamData` until the next `StartStreamData` or `STATS:CLEar`.
+
+**Pattern:** `start → time.sleep(duration + margin) → single STATS query`.
+
+For progress visibility on long runs, use an out-of-band signal (Saleae,
+PC-side iperf2.log) — never poll the device under test.
+
 # List of SCPI Commands
 
 ## IEEE 488.2 Standard Commands
@@ -245,6 +260,31 @@ When the SSID or hostname is the bare default "DAQiFi", the firmware automatical
 - **DHCP hostname**: The device name reported to routers and network discovery tools (DHCP Option 12)
 
 The suffix is applied on every WiFi init and reinit (including after `APPLY`), so factory resets and default values always get the suffix. User-customized values (anything other than bare "DAQiFi") are preserved without modification. The `HOST?` and `SSID?` queries return the suffixed values.
+
+## iperf2 Commands
+
+> [Quiescence rule](#quiescence-rule--no-queries-during-a-benchmarked-test) applies. Query `IPERF:STATs?` once *after* the run; firmware returns `last_stats` in IDLE.
+
+| SCPI Command | Description | Example | Firmware Callback |
+| -- | -- | -- | -- |
+| SYSTem:WIFI:IPERF:TCPServer | Start iperf2 TCP server. **Requires WiFi associated.** | SYSTem:WIFI:IPERF:TCPServer 5002 | SCPI_Iperf2_TcpServer |
+| SYSTem:WIFI:IPERF:UDPServer | Start iperf2 UDP server. | SYSTem:WIFI:IPERF:UDPServer 5002 | SCPI_Iperf2_UdpServer |
+| SYSTem:WIFI:IPERF:TCPClient | TCP client `<ip>`,`[port=5001]`,`[dur_s=10]`. IP must be quoted. | SYSTem:WIFI:IPERF:TCPClient "192.168.1.133",5002,12 | SCPI_Iperf2_TcpClient |
+| SYSTem:WIFI:IPERF:UDPClient | UDP client (also reports loss). | SYSTem:WIFI:IPERF:UDPClient "192.168.1.133",5002,10 | SCPI_Iperf2_UdpClient |
+| SYSTem:WIFI:IPERF:STOP | Finalize stats and return to IDLE. | SYSTem:WIFI:IPERF:STOP | SCPI_Iperf2_Stop |
+| SYSTem:WIFI:IPERF:STATs? | End-of-test snapshot (in IDLE) or live counters (during run — don't poll). | SYSTem:WIFI:IPERF:STATs? | SCPI_Iperf2_Stats |
+
+### IPERF:STATs? Response Fields
+
+| Field | Description |
+|-------|-------------|
+| Mode | 0=IDLE, 1=TCP svr, 2=TCP cli, 3=UDP svr, 4=UDP cli (always 0 in IDLE) |
+| Active / Completed | 1/0 in-test; 0/1 after completion |
+| Bytes | uint64, transferred bytes (preserved in IDLE) |
+| DurationMs | actual elapsed at end-of-test (preserved in IDLE) |
+| KBps | `Bytes × 1000 / DurationMs / 1024` |
+| UdpTotalPkt / UdpLostPkt / UdpOutOfOrder | UDP only |
+
 ## ADC Commands
 | SCPI Command | Description | Example | Firmware Callback |
 | -- | -- | -- | -- |
@@ -331,7 +371,7 @@ The suffix is applied on every WiFi init and reinit (including after `APPLY`), s
 | SYSTem:STReam:FORmat? | Get current stream format (0=Protobuf, 1=JSON, 2=CSV) | SYSTem:STReam:FORmat? | SCPI_GetStreamFormat |
 | SYSTem:STReam:INTerface | Set streaming output interface:<br>• 0 = USB<br>• 1 = WiFi<br>• 2 = SD card<br>• 3 = All (legacy mode)<br>Auto-detects source interface if not explicitly set. | SYSTem:STReam:INTerface 2 | SCPI_SetStreamInterface |
 | SYSTem:STReam:INTerface? | Get current streaming interface | SYSTem:STReam:INTerface? | SCPI_GetStreamInterface |
-| SYSTem:STReam:STATS? | Get streaming loss/throughput statistics (see response fields below) | SYSTem:STReam:STATS? | SCPI_GetStreamStats |
+| SYSTem:STReam:STATS? | Get streaming loss/throughput statistics (see response fields below). **Query *after* `StopStreamData` for trustworthy benchmark numbers** — see [Quiescence Rule](#quiescence-rule--no-scpi-queries-during-a-benchmarked-test). Counters survive across the stop until the next `StartStreamData` (auto-clears) or explicit `STATS:CLEar`. | SYSTem:STReam:STATS? | SCPI_GetStreamStats |
 | SYSTem:STReam:STATS:CLEar | Clear all streaming statistics counters | SYSTem:STReam:STATS:CLEar | SCPI_ClearStreamStats |
 | SYSTem:STReam:LOSS:THREshold | Set sample-loss percentage threshold that triggers QUES data-loss bit (range 1-100, default 5) | SYSTem:STReam:LOSS:THREshold 10 | SCPI_SetLossThreshold |
 | SYSTem:STReam:LOSS:THREshold? | Get current loss threshold percentage | SYSTem:STReam:LOSS:THREshold? | SCPI_GetLossThreshold |
