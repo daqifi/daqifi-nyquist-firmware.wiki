@@ -224,7 +224,15 @@ See `docs/PIPELINE_TIMING.md` in the firmware repo for captured timing measureme
 - Settings must be saved (`SAVE`) to persist across power cycles
 - The device must be in POWERED_UP state (power state 1) for WiFi to operate
 - **Post-APPLY timing:** the WiFi module takes time to re-initialize, associate/start, obtain DHCP, and reopen the TCP server on port 9760. Allow up to **~20 s** before attempting a client TCP connection — pinging may succeed earlier than TCP accepts, and `ADDR?` may report the DHCP IP before the TCP server is actually listening. A handy readiness pattern: after `APPLY`, poll `ADDR?` until it returns a non-default IP, then attempt `connect(ip, 9760)` with a short retry loop.
-- **APPLY as WINC reset:** internally `APPLY` triggers `WIFI_MANAGER_EVENT_REINIT`, which runs `WDRV_WINC_Close` → `WDRV_WINC_Deinitialize` → `wifi_manager_FixWincResetState()` (asserts `CHIP_EN`, deasserts `RESET_N` on the WINC GPIO pins). This is a true hardware reset of the WINC chip, not just a software state flush. Use `APPLY` to recover from a wedged WINC TCP stack (symptoms: ICMP ping still works but `connect()`/`accept()` on TCP all time out). `SYST:POWer:STATe 0`/`1` cycles board power but does not by itself drive the WINC reset GPIOs the same way; prefer `APPLY` for a targeted WINC-only recovery.
+- **APPLY is a soft restart, NOT a hardware reset.** Internally `APPLY` triggers `WIFI_MANAGER_EVENT_REINIT` which the state machine handles by `BSSDisconnect` + reconnect with new settings — it explicitly **avoids** `WDRV_WINC_Deinitialize` (Microchip driver bug: leaves the chip in permanent reset; see `wifi_manager.c:867`). APPLY does not toggle the WINC's `CHIP_EN` / `RESET_N` GPIOs.
+- **WINC hardware reset path (only this recovers a wedged outbound TCP stack):** `LAN:ENAbled 0` → `LAN:APPLY` → `LAN:ENAbled 1` → `LAN:APPLY`. The `ENAbled 0` transition fires `WIFI_MANAGER_EVENT_DEINIT`, which calls `WDRV_WINC_Close` → `WDRV_WINC_Deinitialize` → `wifi_manager_FixWincResetState()` (asserts `CHIP_EN`, deasserts `RESET_N`). The subsequent `ENAbled 1` + APPLY brings the chip back up cleanly. Symptoms requiring this: ICMP ping still works but TCP `connect()` from MCU times out indefinitely.
+- **Recovery hierarchy (least to most invasive):**
+  1. `SYST:WIFI:IPERF:STOP` — clears iperf2 module's gCtx; rarely sufficient
+  2. `LAN:APPLY` — soft restart; refreshes association but leaves WINC chip state untouched
+  3. `SYST:POWer:STATe 0` → `1` — cycles 10V rail; doesn't drive WINC reset GPIOs
+  4. `*RST` — resets PIC32 only; WINC keeps running with stale state and ends up out-of-sync with PIC32 driver
+  5. **`LAN:ENAbled 0; APPLY; LAN:ENAbled 1; APPLY`** — true WINC hardware reset; recovers stuck TCP stack
+  6. Physical power cycle — last resort if the chip is unresponsive even to GPIO reset
 
 ### Automatic SSID/Hostname MAC Suffix
 
