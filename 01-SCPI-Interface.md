@@ -210,7 +210,8 @@ See `docs/PIPELINE_TIMING.md` in the firmware repo for captured timing measureme
 | SYSTem:COMMunicate:LAN:PASs | Set WiFi password/passphrase (requires non-open security mode) | SYSTem:COMMunicate:LAN:PASs MyPassword123 | SCPI_LANPasskeySet | 
 | SYSTem:COMMunicate:LAN:PASSCHECK? | Check if given password matches stored password (returns 1 if match, 0 if not) | SYSTem:COMMunicate:LAN:PASSCHECK? MyPassword123 | SCPI_LANPasskeyGet | 
 | SYSTem:COMMunicate:LAN:DISPlay | Display network settings (not implemented) | - | SCPI_NotImplemented | 
-| SYSTem:COMMunicate:LAN:APPLY | Apply WiFi settings to device (required for network changes to take effect). **After APPLY the WiFi module re-initializes, associates with the AP (STA mode) or starts the AP (AP mode), and brings the TCP server back up. Allow up to 20 s for the TCP server on port 9760 to accept connections; `SYST:COMM:LAN:ADDR?` may return the DHCP-assigned IP before TCP is actually listening.** | SYSTem:COMMunicate:LAN:APPLY | SCPI_LANSettingsApply | 
+| SYSTem:COMMunicate:LAN:APPLY | Apply WiFi settings to device (required for network changes to take effect). **After APPLY the WiFi module re-initializes, associates with the AP (STA mode) or starts the AP (AP mode), and brings the TCP server back up. Allow up to 20 s for the TCP server on port 9760 to accept connections; `SYST:COMM:LAN:ADDR?` may return the DHCP-assigned IP before TCP is actually listening.** APPLY is a *soft restart* — see WiFi Command Notes for hardware reset (`HRESet`). | SYSTem:COMMunicate:LAN:APPLY | SCPI_LANSettingsApply |
+| SYSTem:COMMunicate:LAN:HRESet | Hardware-reset the WINC1500 chip via the GPIO reset path (DEINIT → CHIP_EN/RESET_N toggle → INIT). Use to recover a wedged outbound TCP stack (#383): symptoms are ICMP ping still works but TCP `connect()` from the MCU times out. Returns immediately; full recovery (chip reset + STA reassoc + DHCP) takes ~20-25 s. Poll `LAN:ADDR?` until non-`192.168.1.1` to confirm DHCP completed. | SYSTem:COMMunicate:LAN:HRESet | SCPI_LANHardReset |
 | SYSTem:COMMunicate:LAN:LOAD | Load WiFi settings from NVM | SYSTem:COMMunicate:LAN:LOAD | SCPI_LANSettingsLoad | 
 | SYSTem:COMMunicate:LAN:SAVE | Save current WiFi settings to NVM (allow settings to persist after power-off) | SYSTem:COMMunicate:LAN:SAVE | SCPI_LANSettingsSave | 
 | SYSTem:COMMunicate:LAN:FACRESET | Load factory default WiFi settings (SSID="DAQiFi", Open security, etc.) | SYSTem:COMMunicate:LAN:FACRESET | SCPI_LANSettingsFactoryLoad |
@@ -225,14 +226,16 @@ See `docs/PIPELINE_TIMING.md` in the firmware repo for captured timing measureme
 - The device must be in POWERED_UP state (power state 1) for WiFi to operate
 - **Post-APPLY timing:** the WiFi module takes time to re-initialize, associate/start, obtain DHCP, and reopen the TCP server on port 9760. Allow up to **~20 s** before attempting a client TCP connection — pinging may succeed earlier than TCP accepts, and `ADDR?` may report the DHCP IP before the TCP server is actually listening. A handy readiness pattern: after `APPLY`, poll `ADDR?` until it returns a non-default IP, then attempt `connect(ip, 9760)` with a short retry loop.
 - **APPLY is a soft restart, NOT a hardware reset.** Internally `APPLY` triggers `WIFI_MANAGER_EVENT_REINIT` which the state machine handles by `BSSDisconnect` + reconnect with new settings — it explicitly **avoids** `WDRV_WINC_Deinitialize` (Microchip driver bug: leaves the chip in permanent reset; see `wifi_manager.c:867`). APPLY does not toggle the WINC's `CHIP_EN` / `RESET_N` GPIOs.
-- **WINC hardware reset path (only this recovers a wedged outbound TCP stack):** `LAN:ENAbled 0` → `LAN:APPLY` → `LAN:ENAbled 1` → `LAN:APPLY`. The `ENAbled 0` transition fires `WIFI_MANAGER_EVENT_DEINIT`, which calls `WDRV_WINC_Close` → `WDRV_WINC_Deinitialize` → `wifi_manager_FixWincResetState()` (asserts `CHIP_EN`, deasserts `RESET_N`). The subsequent `ENAbled 1` + APPLY brings the chip back up cleanly. Symptoms requiring this: ICMP ping still works but TCP `connect()` from MCU times out indefinitely.
+- **WINC hardware reset path:** use `SYST:COMM:LAN:HRESet`. Internally fires `WIFI_MANAGER_EVENT_DEINIT` → `WDRV_WINC_Close` → `WDRV_WINC_Deinitialize` → `wifi_manager_FixWincResetState()` (asserts `CHIP_EN`, deasserts `RESET_N` on the WINC GPIO pins) → 2 s settle → `WIFI_MANAGER_EVENT_INIT` to bring the chip back up cleanly. Validated 2026-04-28: recovers a wedged outbound TCP stack within ~25 s. Symptoms requiring this: ICMP ping still works but TCP `connect()` from MCU times out indefinitely. Returns immediately; poll `LAN:ADDR?` until non-`192.168.1.1` to confirm DHCP completed.
+- **`*RST` now also resets the WINC.** From the v3.4.6+ firmware, the `*RST` handler fires `wifi_manager_Deinit()` before `RCON_SoftwareReset`, so the WINC chip GPIO reset and the PIC32 soft reset happen together — the user gets the expected "everything fresh" state. Earlier firmware left the WINC running with stale state across `*RST`.
 - **Recovery hierarchy (least to most invasive):**
   1. `SYST:WIFI:IPERF:STOP` — clears iperf2 module's gCtx; rarely sufficient
-  2. `LAN:APPLY` — soft restart; refreshes association but leaves WINC chip state untouched
-  3. `SYST:POWer:STATe 0` → `1` — cycles 10V rail; doesn't drive WINC reset GPIOs
-  4. `*RST` — resets PIC32 only; WINC keeps running with stale state and ends up out-of-sync with PIC32 driver
-  5. **`LAN:ENAbled 0; APPLY; LAN:ENAbled 1; APPLY`** — true WINC hardware reset; recovers stuck TCP stack
-  6. Physical power cycle — last resort if the chip is unresponsive even to GPIO reset
+  2. `LAN:APPLY` — soft restart; refreshes association but leaves WINC chip state untouched (does not recover wedge)
+  3. `SYST:POWer:STATe 0` → `1` — cycles 10V rail; doesn't drive WINC reset GPIOs (does not recover wedge)
+  4. **`SYST:COMM:LAN:HRESet`** — drives DEINIT → GPIO reset → INIT; recovers wedged TCP stack ✓ validated
+  5. `*RST` — full PIC32 reset; on v3.4.6+ also drives WINC reset GPIO via the bundled `wifi_manager_Deinit` ✓
+  6. Physical power cycle — last resort. Required only if even the GPIO reset doesn't recover (rare; see #384 for ongoing investigation).
+- **Manual ENA 0 / APPLY / ENA 1 / APPLY recipe is NOT reliable.** Earlier wiki revisions described this as the recovery path. Empirical testing (2026-04-28) showed it sometimes works and sometimes doesn't, depending on what state the WiFi state machine is in. Use `LAN:HRESet` instead.
 
 ### Automatic SSID/Hostname MAC Suffix
 
