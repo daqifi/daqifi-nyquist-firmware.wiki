@@ -3,6 +3,7 @@ DAQiFi is an open-source data acquisition platform and the Nyquist is a multi-fu
 ## Contents
 - [SCPI Interface](https://github.com/daqifi/daqifi-nyquist-firmware/wiki/01-SCPI-Interface) - Command reference for device control
 - [LED Indicator Patterns](https://github.com/daqifi/daqifi-nyquist-firmware/wiki/02-LED-Indicator-Patterns) - Status LED blink patterns and meanings
+- [Capabilities JSON Schema](https://github.com/daqifi/daqifi-nyquist-firmware/wiki/03-Capabilities-JSON-Schema) - Schema reference for the `CONFigure:CAPabilities:JSON?` discovery query
 
 ---
 

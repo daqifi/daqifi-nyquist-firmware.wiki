@@ -309,6 +309,11 @@ The suffix is applied on every WiFi init and reinit (including after `APPLY`), s
 | CONFigure:ADC:USECal | Select factory (0) or user (1) calibration values | CONFigure:ADC:USECal 1 | SCPI_ADCUseCalSet | 
 | CONFigure:ADC:USECal? | Get calibration mode: factory (0) or user (1) | CONFigure:ADC:USECal? | SCPI_ADCUseCalGet |
 
+## Capabilities Discovery
+| SCPI Command | Description | Example | Firmware Callback |
+| -- | -- | -- | -- |
+| CONFigure:CAPabilities:JSON? | Returns a single-line JSON document describing every device capability — identity, channel topology, ADC ranges, streaming limits, transports, power, storage, triggers. Intended for client tools that need to discover what the device can do at connect time. ~5 KB on NQ1. See [Capabilities JSON Schema](https://github.com/daqifi/daqifi-nyquist-firmware/wiki/03-Capabilities-JSON-Schema) for the full field reference. | CONFigure:CAPabilities:JSON? | SCPI_CapabilitiesJsonGet |
+
 ## DAC Commands (NQ3 Only)
 | SCPI Command | Description | Example | Firmware Callback |
 | -- | -- | -- | -- |
