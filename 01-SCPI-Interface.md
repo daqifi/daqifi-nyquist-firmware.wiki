@@ -271,19 +271,44 @@ The suffix is applied on every WiFi init and reinit (including after `APPLY`), s
 | SYSTem:WIFI:IPERF:UDPServer | Start iperf2 UDP server. | SYSTem:WIFI:IPERF:UDPServer 5002 | SCPI_Iperf2_UdpServer |
 | SYSTem:WIFI:IPERF:TCPClient | TCP client `<ip>`,`[port=5001]`,`[dur_s=10]`. IP must be quoted. | SYSTem:WIFI:IPERF:TCPClient "192.168.1.133",5002,12 | SCPI_Iperf2_TcpClient |
 | SYSTem:WIFI:IPERF:UDPClient | UDP client (also reports loss). | SYSTem:WIFI:IPERF:UDPClient "192.168.1.133",5002,10 | SCPI_Iperf2_UdpClient |
+| SYSTem:WIFI:IPERF:TXBLast | TX-blast TCP server `<port>`,`<dur_s>`. Pure raw-byte blasting from a static buffer — no iperf2 protocol overhead. PC connects with any TCP byte-counter (`nc`, `iperf -c` if you ignore the protocol noise, or a custom socket reader). Useful for separating "iperf2 protocol cost" from "WINC SPI staging ceiling." Duration is measured from peer accept, not bind. | SYSTem:WIFI:IPERF:TXBLast 5003,60 | SCPI_Iperf2_TxBlast |
 | SYSTem:WIFI:IPERF:STOP | Finalize stats and return to IDLE. | SYSTem:WIFI:IPERF:STOP | SCPI_Iperf2_Stop |
 | SYSTem:WIFI:IPERF:STATs? | End-of-test snapshot (in IDLE) or live counters (during run — don't poll). | SYSTem:WIFI:IPERF:STATs? | SCPI_Iperf2_Stats |
+| SYSTem:WIFI:IPERF:DIAGnostics? | Diagnostic dump for #399 investigations: current mode, listen/data socket fds, pending_tx, abort_pending, bytes_confirmed, last_send_rc, send_err_count, WINC state, plus a free-socket probe when idle. | SYSTem:WIFI:IPERF:DIAGnostics? | SCPI_Iperf2_Diag |
+| SYSTem:WIFI:IPERF:AUTOReset | Toggle auto-HRESet on session end (`0`=off, `1`=on, default `1`). When on, runs `wifi_manager_HardReset` after every iperf2 session — costs ~12 s WiFi reassociation but gives clean WINC state per session (#399 workaround). Set to `0` for back-to-back fast trials where reassoc overhead dominates measurement. | SYSTem:WIFI:IPERF:AUTOReset 0 | SCPI_Iperf2_SetAutoReset |
+| SYSTem:WIFI:IPERF:AUTOReset? | Query auto-HRESet state. | SYSTem:WIFI:IPERF:AUTOReset? | SCPI_Iperf2_GetAutoReset |
+| SYSTem:WIFI:IPERF:MAXPending | **Dormant debug knob**, default `0` (use compile-time IPERF2_MAX_PENDING_TX = 4). Set `0..4` to throttle the WINC HIF queue depth at runtime (N=3 ≈ 75% rate, N=2 ≈ 50%). Tested 2026-04-30 / 2026-05-01 against #399 sustained-rate decay — did not improve stability or throughput. Kept available for future investigations. | SYSTem:WIFI:IPERF:MAXPending 2 | SCPI_Iperf2_SetMaxPending |
+| SYSTem:WIFI:IPERF:MAXPending? | Query effective MAXPending (returns the override if set, else the compile-time default). | SYSTem:WIFI:IPERF:MAXPending? | SCPI_Iperf2_GetMaxPending |
 
 ### IPERF:STATs? Response Fields
 
 | Field | Description |
 |-------|-------------|
-| Mode | 0=IDLE, 1=TCP svr, 2=TCP cli, 3=UDP svr, 4=UDP cli (always 0 in IDLE) |
+| Mode | 0=IDLE, 1=TCP svr, 2=TCP cli, 3=UDP svr, 4=UDP cli, 5=TX-blast (always 0 in IDLE) |
 | Active / Completed | 1/0 in-test; 0/1 after completion |
 | Bytes | uint64, transferred bytes (preserved in IDLE) |
 | DurationMs | actual elapsed at end-of-test (preserved in IDLE) |
 | KBps | `Bytes × 1000 / DurationMs / 1024` |
 | UdpTotalPkt / UdpLostPkt / UdpOutOfOrder | UDP only |
+
+### IPERF:DIAGnostics? Response Fields
+
+| Field | Description |
+|-------|-------------|
+| Mode | Same encoding as `STATs? Mode` |
+| DataSock / ListenSock | Current socket fds (`-1` if not allocated) |
+| PendingTx | TX in flight, bounded by `IPERF2_MAX_PENDING_TX` (default 4) or `MAXPending` override |
+| AbortPending | `1` if a deferred abort was scheduled in callback context (cleared by `Iperf2_Tasks`) |
+| BytesConfirmed | Cumulative bytes the WINC SOCKET_MSG_SEND callback has acknowledged this session |
+| LastSendRc / SendErrCount | Sticky tracking of `m2m_send` failures (reset on `Iperf2_Initialize`, not by `ResetContext`) |
+| WincState | `wifi_manager` state machine value (see `WIFI_STATE` enum) |
+| FreeTcpSockets / FreeUdpSockets | Probed at IDLE only — opens then closes a throwaway socket of each type to verify WINC pool isn't exhausted (#399 hypothesis check) |
+
+### Mode 5 — TX-blast notes
+
+- Server-mode: **device** binds and listens on the requested port, **PC** connects.  Duration starts at accept, not bind, so the user has time to start the PC reader after sending the SCPI.
+- Throughput is the upper bound for any iperf2 mode — protocol overhead is zero (raw 1400-byte payloads from a static buffer).  PC and device byte counts agree to ≤2% (E: 2026-05-02 5×60s battery).
+- Stats schema is the same as iperf2 modes — `Bytes`, `DurationMs`, `KBps` populate at session end via `FinalizeStats`.
 
 ## ADC Commands
 | SCPI Command | Description | Example | Firmware Callback |
