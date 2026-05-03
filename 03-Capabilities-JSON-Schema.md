@@ -86,7 +86,7 @@ Array. Each element is either an analog input or a digital I/O channel. The elem
 | `unit` | string | `"V"` for voltage, `"Cel"` for temperature. |
 | `resolution_bits` | uint | ADC resolution — 12 on NQ1 (MC12b), 18 on NQ2/NQ3 (AD7609). |
 | `simultaneous` | bool | `true` = channel has its own dedicated SAR ADC and converts in lockstep with other simultaneous channels (zero inter-channel skew). `false` = channel is on the shared mux / scan ADC. |
-| `differential` | bool | `true` = channel terminal supports true differential measurement (single hardware pair → one reading). On NQ1 hardware revision 2.0.0 this is `false` for every channel — the board routing does not present a working differential path. AD7609-based variants (NQ2/NQ3) report `true` on the channels wired for it. |
+| `differential` | bool | `true` = channel terminal supports true differential measurement (single hardware pair → one reading). On NQ1 hardware revision 2.0.0 this is `false` for every channel — the board routing does not present a working differential path. AD7609-based variants (NQ2/NQ3) currently also report `false`; populating this correctly per board wiring is a known follow-up (the AD7609 silicon is true-differential, but the board may wire it single-ended, so per-channel validation is required). Clients should always read this flag rather than infer it from the variant name. |
 | `ranges[]` | array of `{min, max}` | Voltage range at the input terminal in volts. NQ1 (MC12b): single-ended unipolar `[0, 5]`. AD7609 variants: bipolar `[-5, 5]` or `[-10, 10]` per `AD7609.Range10V`. |
 | `calibration.model` | string | Always `"linear"` today. |
 | `calibration.user_override_supported` | bool | Whether `CONFigure:ADC:chanCALM` / `chanCALB` can override factory cal. |
