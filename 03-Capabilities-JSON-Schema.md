@@ -122,7 +122,7 @@ The pair `(slope, intercept)` is the authoritative raw→volts conversion; `rang
 
 ## `streaming`
 
-Describes the streaming-data subsystem (the protobuf / CSV / JSON sample stream invoked via `SYSTem:StartStreamData`).
+Describes the streaming-data subsystem (the protobuf / CSV / JSON sample stream invoked via `SYSTem:STReam:START` — legacy alias `SYSTem:StartStreamData` also accepted).
 
 ```jsonc
 {

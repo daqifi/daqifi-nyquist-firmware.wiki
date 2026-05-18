@@ -13,7 +13,7 @@ SCPI runs on the WifiTask itself), so polling skews the result.
 
 The firmware preserves end-of-test stats in IDLE: `IPERF:STATs?` returns
 `gCtx.last_stats` (frozen by `FinalizeStats`); `STR:STATS?` survives across
-`StopStreamData` until the next `StartStreamData` or `STATS:CLEar`.
+`SYST:STR:STOP` until the next `SYST:STR:START` or `STATS:CLEar`.
 
 **Pattern:** `start → time.sleep(duration + margin) → single STATS query`.
 
@@ -424,7 +424,7 @@ The legacy aliases in the right-hand column will not be removed without a separa
 | SYSTem:STReam:FORmat? | Get current stream format (0=Protobuf, 1=JSON, 2=CSV) | SYSTem:STReam:FORmat? | SCPI_GetStreamFormat |
 | SYSTem:STReam:INTerface | Set streaming output interface:<br>• 0 = USB<br>• 1 = WiFi<br>• 2 = SD card<br>• 3 = All (legacy mode)<br>Auto-detects source interface if not explicitly set. | SYSTem:STReam:INTerface 2 | SCPI_SetStreamInterface |
 | SYSTem:STReam:INTerface? | Get current streaming interface | SYSTem:STReam:INTerface? | SCPI_GetStreamInterface |
-| SYSTem:STReam:STATS? | Get streaming loss/throughput statistics (see response fields below). **Query *after* `StopStreamData` for trustworthy benchmark numbers** — see [Quiescence Rule](#quiescence-rule--no-scpi-queries-during-a-benchmarked-test). Counters survive across the stop until the next `StartStreamData` (auto-clears) or explicit `STATS:CLEar`. | SYSTem:STReam:STATS? | SCPI_GetStreamStats |
+| SYSTem:STReam:STATS? | Get streaming loss/throughput statistics (see response fields below). **Query *after* `SYST:STR:STOP` for trustworthy benchmark numbers** — see [Quiescence Rule](#quiescence-rule--no-scpi-queries-during-a-benchmarked-test). Counters survive across the stop until the next `SYST:STR:START` (auto-clears) or explicit `STATS:CLEar`. | SYSTem:STReam:STATS? | SCPI_GetStreamStats |
 | SYSTem:STReam:STATS:CLEar | Clear all streaming statistics counters | SYSTem:STReam:STATS:CLEar | SCPI_ClearStreamStats |
 | SYSTem:STReam:LOSS:THREshold | Set sample-loss percentage threshold that triggers QUES data-loss bit (range 1-100, default 5) | SYSTem:STReam:LOSS:THREshold 10 | SCPI_SetLossThreshold |
 | SYSTem:STReam:LOSS:THREshold? | Get current loss threshold percentage | SYSTem:STReam:LOSS:THREshold? | SCPI_GetLossThreshold |
