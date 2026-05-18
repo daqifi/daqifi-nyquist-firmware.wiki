@@ -99,7 +99,7 @@ QUES bits are set in real-time during streaming and cleared when streaming stops
 | SYSTem:ECHO | Set echo for use with terminal/human readable. Default = 1. | SYSTem:ECHO -1 turns off all echoed characters. SYSTem:ECHO 0 turns off echo but leaves DAQiFi> prompt. SYSTem:ECHO 1 turns on echo.  | SCPI_SetEcho | | SYSTem:ECHO? | Get echo status | SYSTem:ECHO? | SCPI_GetEcho |
 | SYSTem:FORceBoot | Force device to enter bootloader mode for firmware updates | SYSTem:FORceBoot | SCPI_ForceBootloader |
 | SYSTem:SERialNUMber? | Get device serial number in SCPI hex format (#H prefix followed by 16 hex digits) | SYSTem:SERialNUMber? | SCPI_GetSerialNumber |
-| SYSTem:USB:TRANSparent:MODE | Set USB transparent mode for WiFi radio firmware updates (0=SCPI mode, 1=transparent mode) | SYSTem:USB:TRANSparent:MODE 0 | SCPI_UsbSetTransparentMode |
+| SYSTem:USB:TRANSparent:MODE | Set USB transparent mode for WiFi radio firmware updates (0=SCPI mode, 1=transparent mode). Legacy alias: `SYSTem:USB:SetTransparentMode` (added canonical form in [#324](https://github.com/daqifi/daqifi-nyquist-firmware/pull/324) — both spellings dispatch to the same callback). | SYSTem:USB:TRANSparent:MODE 0 | SCPI_UsbSetTransparentMode |
 | SYSTem:COMMunication:TCPIP:CONTROL? | (not implemented) | - | SCPI_NotImplemented |
 
 ## Power Commands
@@ -392,11 +392,34 @@ The suffix is applied on every WiFi init and reinit (including after `APPLY`), s
 | OUTPut:SPI:WRIte | Write data to SPI bus (not implemented) | OUTPut:SPI:WRIte 0xFF,0x00 | SCPI_NotImplemented | 
 
 ## Streaming Commands
+
+### Stream-control namespace migration (#311 / #322 / #323 / #324)
+
+The streaming command surface was consolidated under the `SYSTem:STReam:*` namespace across four PRs to remove single-letter abbreviations, awkward camelCase, and inconsistent grouping. **All legacy command spellings continue to work as aliases** — existing client libraries (`daqifi-python-core`, `daqifi-core` (.NET), `daqifi-java-api`, etc.) do not need to change. New code, docs, and tooling should use the canonical forms below.
+
+| Canonical (preferred)         | Legacy alias (still works)        | Migration PR |
+|-------------------------------|-----------------------------------|--------------|
+| `SYSTem:STReam:START <freq>`  | `SYSTem:StartStreamData <freq>`   | [#324](https://github.com/daqifi/daqifi-nyquist-firmware/pull/324) |
+| `SYSTem:STReam:STOP`          | `SYSTem:StopStreamData`           | [#324](https://github.com/daqifi/daqifi-nyquist-firmware/pull/324) |
+| `SYSTem:STReam:DATA?`         | `SYSTem:StreamData?`              | [#324](https://github.com/daqifi/daqifi-nyquist-firmware/pull/324) |
+| `SYSTem:STReam:STATS?`        | (was `STReam:Stats?` — renamed)   | [#322](https://github.com/daqifi/daqifi-nyquist-firmware/pull/322) |
+| `SYSTem:STReam:STATS:CLEar`   | (was `STReam:ClearStats` — renamed) | [#322](https://github.com/daqifi/daqifi-nyquist-firmware/pull/322) |
+| `SYSTem:STReam:TEST:PATtern`  | (was `STReam:TESTpattern` — renamed) | [#323](https://github.com/daqifi/daqifi-nyquist-firmware/pull/323) |
+| `SYSTem:STORage:SD:FILE`      | (was `STORage:SD:LOGging` — renamed) | [#323](https://github.com/daqifi/daqifi-nyquist-firmware/pull/323) |
+| `SYSTem:POWer:BQ:FAULT:CLEar` | (was `POWer:BQ:FAULTCLear` — renamed) | [#316](https://github.com/daqifi/daqifi-nyquist-firmware/pull/316) |
+| `SYSTem:USB:TRANSparent:MODE` | `SYSTem:USB:SetTransparentMode`   | [#324](https://github.com/daqifi/daqifi-nyquist-firmware/pull/324) |
+
+Tracking ticket: [#311 — SCPI command surface cleanup](https://github.com/daqifi/daqifi-nyquist-firmware/issues/311).
+The four migration PRs were named-only renames in `STATS` / `TESTpattern` / `LOGging` / `FAULTCLear` (#316/#322/#323 — old spellings removed), plus alias-preserving additions for `START` / `STOP` / `DATA?` / `TRANSparent:MODE` (#324 — both forms continue to dispatch to the same callback). Renamed commands without a "legacy alias" cell above no longer accept the old spelling.
+
+The legacy aliases in the right-hand column will not be removed without a separate, scheduled deprecation cycle (months out, with explicit comm to client maintainers).
+
+### Command Reference
 | SCPI Command | Description | Example | Firmware Callback |
 | -- | -- | -- | -- |
-| SYSTem:STReam:START | Start streaming enabled channels at specified frequency | SYSTem:STReam:START 100 | SCPI_StartStreaming | 
-| SYSTem:STReam:STOP | Stop data streaming | SYSTem:STReam:STOP | SCPI_StopStreaming | 
-| SYSTem:STReam:DATA? | Check if streaming is active (0=stopped, 1=streaming) | SYSTem:STReam:DATA? | SCPI_IsStreaming | 
+| SYSTem:STReam:START | Start streaming enabled channels at specified frequency. Legacy alias: `SYSTem:StartStreamData` (#324). | SYSTem:STReam:START 100 | SCPI_StartStreaming | 
+| SYSTem:STReam:STOP | Stop data streaming. Legacy alias: `SYSTem:StopStreamData` (#324). | SYSTem:STReam:STOP | SCPI_StopStreaming | 
+| SYSTem:STReam:DATA? | Check if streaming is active (0=stopped, 1=streaming). Legacy alias: `SYSTem:StreamData?` (#324). | SYSTem:STReam:DATA? | SCPI_IsStreaming | 
 | SYSTem:STReam:FORmat <br> \<format\>,\<TestData_Len\>| Argument 1: \<format\> <ul><li> 0 = Protobuf</li> <li> 1 = JSON</li><li> 2 = TestData</li></ul> <br> Argument 2 (optional):\<TestData_Len\><ul><li>Specifies the length of TestData.</li><li>This field is applicable only when \<format\> is set to 2 (TestData).</li><li>By default the \<TestData_Len\> = 0 (dynamic length which varies during run-time). The length of the TestData will be equal to the number of bytes written to the buffer upon calling Nanopb_Encode().</li></ul> Additional notes: TestData format is useful to run communication tests. In this mode, the program will first encode the stream data using Nanopb_Encode(), then fill up the write buffer with dummy data until it reaches the length specified by \<TestData_Len\>. The packet structure for TestData is demonstrated below: <br><br> Byte [0] - The first byte is always a '#', which indicates a header byte. <br><br> Byte [1] - Byte [4] - 32-bit tick in 1 millisecond resolution. <br><br> Byte [5] - Byte [6] - 16-bit cycle counter, increments every packet. Useful for packet loss detection. <br><br> Byte [7] - Byte [TestData_Len-5] - padded with Dummy Data. <br><br> Byte [TestData_Len-4] - Byte[TestData_Len-3] - 16-bit checksum using simple additive summation. <br><br> Byte [TestData_Len-2] - Byte[TestData_Len-1] - 2 bytes delimiter '\r\n' | SYSTem:STReam:FORmat 2,1000 <br> Sets the stream format to TestData with fixed length at 1000 bytes (maximum length). | SCPI_SetStreamFormat |
 | SYSTem:STReam:FORmat? | Get current stream format (0=Protobuf, 1=JSON, 2=CSV) | SYSTem:STReam:FORmat? | SCPI_GetStreamFormat |
 | SYSTem:STReam:INTerface | Set streaming output interface:<br>• 0 = USB<br>• 1 = WiFi<br>• 2 = SD card<br>• 3 = All (legacy mode)<br>Auto-detects source interface if not explicitly set. | SYSTem:STReam:INTerface 2 | SCPI_SetStreamInterface |
@@ -407,7 +430,9 @@ The suffix is applied on every WiFi init and reinit (including after `APPLY`), s
 | SYSTem:STReam:LOSS:THREshold? | Get current loss threshold percentage | SYSTem:STReam:LOSS:THREshold? | SCPI_GetLossThreshold |
 | SYSTem:STReam:LOSS:WINDow | Set flow window size override (0 = auto, 20-10000 = explicit). Auto = clamp(freq×2, 20, 10000). Takes effect at next streaming start. | SYSTem:STReam:LOSS:WINDow 500 | SCPI_SetFlowWindow |
 | SYSTem:STReam:LOSS:WINDow? | Get current flow window size override (0 = auto) | SYSTem:STReam:LOSS:WINDow? | SCPI_GetFlowWindow |
-| SYSTem:STReam:TEST:PATtern | Set test pattern mode: 0=off (real ADC), 1=counter, 2=midscale, 3=fullscale, 4=walking, 5=triangle, 6=sine | SYSTem:STReam:TEST:PATtern 1 | SCPI_SetTestPattern |
+| SYSTem:STReam:CONSumer:GRACe | Set transport grace window in seconds before auto-stopping streaming when all configured transports are unhealthy (range 5-300, default 60). See [#397](https://github.com/daqifi/daqifi-nyquist-firmware/pull/397) for the dead-transport auto-stop behavior (QUES bit 12). | SYSTem:STReam:CONSumer:GRACe 30 | SCPI_SetTransportGrace |
+| SYSTem:STReam:CONSumer:GRACe? | Get current transport grace window in seconds | SYSTem:STReam:CONSumer:GRACe? | SCPI_GetTransportGrace |
+| SYSTem:STReam:TEST:PATtern | Set test pattern mode: 0=off (real ADC), 1=counter, 2=midscale, 3=fullscale, 4=walking, 5=triangle, 6=sine. Renamed from `STReam:TESTpattern` in [#323](https://github.com/daqifi/daqifi-nyquist-firmware/pull/323) — old spelling removed. | SYSTem:STReam:TEST:PATtern 1 | SCPI_SetTestPattern |
 | SYSTem:STReam:TEST:PATtern? | Query current test pattern (0=disabled) | SYSTem:STReam:TEST:PATtern? | SCPI_GetTestPattern |
 
 ### Streaming Statistics Response Fields
@@ -481,8 +506,8 @@ SYSTem:STReam:TEST:PATtern?            # Query current pattern
 
 | SCPI Command | Description | Example | Firmware Callback |
 | -- | -- | -- | -- |
-| SYSTem:STReam:BENCHmark \<0\|1\> | Enable (1) or disable (0) benchmark mode. Bypasses frequency cap for throughput testing. Lowers ISR task priority for fair scheduling. | SYST:STR:BENCH 1 | SCPI_SetBenchmarkMode |
-| SYSTem:STReam:BENCHmark? | Query benchmark mode (0=normal, 1=uncapped) | SYST:STR:BENCH? | SCPI_GetBenchmarkMode |
+| SYSTem:STReam:BENCHmark \<0\|1\|2\> | Set benchmark mode. **0=OFF (normal)**: production mode with frequency cap and real ADC. **1=NOCAP**: bypasses frequency cap; real ADC still runs (measures end-to-end including ADC). **2=PIPELINE**: bypasses frequency cap AND skips ADC entirely (encoder operates on synthetic data only — requires a non-zero `STR:TEST:PATtern`, otherwise the streaming task rejects mode 2). Use 1 to characterize realistic ceilings, 2 to isolate encoder + transport from ADC cost. | SYST:STR:BENCH 1 | SCPI_SetBenchmarkMode |
+| SYSTem:STReam:BENCHmark? | Query benchmark mode (0=normal, 1=nocap, 2=pipeline) | SYST:STR:BENCH? | SCPI_GetBenchmarkMode |
 | SYSTem:STReam:THRoughput \<freq\>,\<duration_sec\> | Self-contained benchmark: enables benchmark mode + test pattern 2, streams for duration, stops, returns all stats. Blocks SCPI during execution. | SYST:STR:THR 5000,10 | SCPI_RunThroughputBench |
 
 **Benchmark Mode Usage:**
@@ -518,12 +543,15 @@ Buffer sizes and sample pool depth are configurable at runtime to optimize RAM u
 | SYSTem:MEMory:SD:BUFfer? | Query SD circular buffer size | | | SCPI_GetMemSdBuf |
 | SYSTem:MEMory:WIFI:BUFfer \<bytes\> | Set WiFi circular buffer size | 1400-65536 | 14000 | SCPI_SetMemWifiBuf |
 | SYSTem:MEMory:WIFI:BUFfer? | Query WiFi circular buffer size | | | SCPI_GetMemWifiBuf |
-| SYSTem:MEMory:USB:BUFfer \<bytes\> | Set USB circular buffer size | 4096-65536 | 16384 | SCPI_SetMemUsbBuf |
+| SYSTem:MEMory:USB:BUFfer \<bytes\> | Set USB circular buffer size | 2048-65536 | 16384 | SCPI_SetMemUsbBuf |
 | SYSTem:MEMory:USB:BUFfer? | Query USB circular buffer size | | | SCPI_GetMemUsbBuf |
-| SYSTem:MEMory:SAMPle:POOL \<count\> | Set sample pool depth (0=auto) | 0 or 100-2000 | 500 (auto) | SCPI_SetMemSamplePool |
+| SYSTem:MEMory:ENCoder:BUFfer \<bytes\> | Set encoder staging buffer size. 8 KB optimal for USB; 16 KB helps SD throughput. | 1024-65536 | 8192 | SCPI_SetMemEncoderBuf |
+| SYSTem:MEMory:ENCoder:BUFfer? | Query encoder buffer size | | | SCPI_GetMemEncoderBuf |
+| SYSTem:MEMory:SAMPle:POOL \<count\> | Set sample pool depth (0=auto) | 0 or 100-2000 | 1100 (auto) | SCPI_SetMemSamplePool |
 | SYSTem:MEMory:SAMPle:POOL? | Query sample pool depth | | | SCPI_GetMemSamplePool |
 | SYSTem:MEMory:FREE? | Query full memory diagnostics | | | SCPI_GetMemFree |
 | SYSTem:MEMory:AUTO | Auto-balance buffers for active interfaces | | | SCPI_MemAutoBalance |
+| SYSTem:MEMory:RESet | Reset all `SYSTem:MEMory:*` config fields to zero (re-enables auto-balance at next `STR:START`). Rejected while streaming. | | | SCPI_MemReset |
 | SYSTem:MEMory:STACk? | Query all task stack high-water marks | | | SCPI_GetStackStats |
 
 ### Memory Diagnostics Response Fields
