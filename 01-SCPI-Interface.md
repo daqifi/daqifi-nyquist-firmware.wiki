@@ -430,6 +430,8 @@ The legacy aliases in the right-hand column will not be removed without a separa
 | SYSTem:STReam:LOSS:THREshold? | Get current loss threshold percentage | SYSTem:STReam:LOSS:THREshold? | SCPI_GetLossThreshold |
 | SYSTem:STReam:LOSS:WINDow | Set flow window size override (0 = auto, 20-10000 = explicit). Auto = clamp(freq×2, 20, 10000). Takes effect at next streaming start. | SYSTem:STReam:LOSS:WINDow 500 | SCPI_SetFlowWindow |
 | SYSTem:STReam:LOSS:WINDow? | Get current flow window size override (0 = auto) | SYSTem:STReam:LOSS:WINDow? | SCPI_GetFlowWindow |
+| SYSTem:STReam:LOSS:GRACe | Set startup-drop grace window in seconds (range 0-60, default 3). Drops within this window of `STR:START` count only in `*DroppedBytes` totals; drops after also accumulate in `*DroppedBytesSteady` counters. See [#450](https://github.com/daqifi/daqifi-nyquist-firmware/issues/450). | SYSTem:STReam:LOSS:GRACe 5 | SCPI_SetLossGrace |
+| SYSTem:STReam:LOSS:GRACe? | Get current startup-drop grace window in seconds | SYSTem:STReam:LOSS:GRACe? | SCPI_GetLossGrace |
 | SYSTem:STReam:CONSumer:GRACe | Set transport grace window in seconds before auto-stopping streaming when all configured transports are unhealthy (range 5-300, default 60). See [#397](https://github.com/daqifi/daqifi-nyquist-firmware/pull/397) for the dead-transport auto-stop behavior (QUES bit 12). | SYSTem:STReam:CONSumer:GRACe 30 | SCPI_SetTransportGrace |
 | SYSTem:STReam:CONSumer:GRACe? | Get current transport grace window in seconds | SYSTem:STReam:CONSumer:GRACe? | SCPI_GetTransportGrace |
 | SYSTem:STReam:TEST:PATtern | Set test pattern mode: 0=off (real ADC), 1=counter, 2=midscale, 3=fullscale, 4=walking, 5=triangle, 6=sine. Renamed from `STReam:TESTpattern` in [#323](https://github.com/daqifi/daqifi-nyquist-firmware/pull/323) — old spelling removed. | SYSTem:STReam:TEST:PATtern 1 | SCPI_SetTestPattern |
@@ -462,6 +464,9 @@ The legacy aliases in the right-hand column will not be removed without a separa
 | SampleLossPercent | uint32 | `QueueDroppedSamples / (TotalSamples + Dropped) * 100` |
 | ByteLossPercent | uint32 | `(USB + WiFi + SD dropped) / TotalBytesStreamed * 100` (can exceed 100% with multiple active outputs) |
 | WindowLossPercent | uint32 | Sliding-window sample loss percentage (0-100), updated every N samples. Window size = `clamp(freq×2, 20, 10000)` or explicit override via `SYST:STR:LOSS:WINDow`. Threshold for QUES bit 4 configurable via `SYST:STR:LOSS:THREshold` (default 5%). |
+| UsbDroppedBytesSteady | uint32 | Subset of `UsbDroppedBytes` that occurred after the startup-grace window. Configurable via `SYST:STR:LOSS:GRACe` (default 3 s).  Total − Steady = startup-transient drops. See [#450](https://github.com/daqifi/daqifi-nyquist-firmware/issues/450). |
+| WifiDroppedBytesSteady | uint32 | Subset of `WifiDroppedBytes` post-grace.  Same semantics as above; useful for distinguishing AP-mode association/encoder ramp loss from real-data loss. |
+| SdDroppedBytesSteady | uint32 | Subset of `SdDroppedBytes` post-grace. |
 
 **PB profile counters** (only present when firmware is built with `PB_PROFILE_COUNTERS=1` — see [#388](https://github.com/daqifi/daqifi-nyquist-firmware/issues/388)). All cycle fields are raw `_CP0_GET_COUNT()` differences at SYSCLK/2 = 100 MHz — divide by 100 for microseconds, by 1e8 for seconds. Used to identify the bottleneck in PB streaming (encoder vs encoder→circular copy vs circular→DMA copy vs DMA wire time vs DMA idle).
 
