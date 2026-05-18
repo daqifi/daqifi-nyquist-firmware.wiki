@@ -463,6 +463,18 @@ The legacy aliases in the right-hand column will not be removed without a separa
 | ByteLossPercent | uint32 | `(USB + WiFi + SD dropped) / TotalBytesStreamed * 100` (can exceed 100% with multiple active outputs) |
 | WindowLossPercent | uint32 | Sliding-window sample loss percentage (0-100), updated every N samples. Window size = `clamp(freq×2, 20, 10000)` or explicit override via `SYST:STR:LOSS:WINDow`. Threshold for QUES bit 4 configurable via `SYST:STR:LOSS:THREshold` (default 5%). |
 
+**PB profile counters** (only present when firmware is built with `PB_PROFILE_COUNTERS=1` — see [#388](https://github.com/daqifi/daqifi-nyquist-firmware/issues/388)). All cycle fields are raw `_CP0_GET_COUNT()` differences at SYSCLK/2 = 100 MHz — divide by 100 for microseconds, by 1e8 for seconds. Used to identify the bottleneck in PB streaming (encoder vs encoder→circular copy vs circular→DMA copy vs DMA wire time vs DMA idle).
+
+| Field | Type | Description |
+| ----- | ---- | ----------- |
+| PbEncodeCycles | uint64 | Accumulated time inside `Nanopb_EncodeStreamingFast` |
+| PbEncodeMaxCycles | uint32 | Worst-case per-call encoder time |
+| PbEncodeBytesOut | uint64 | Total bytes produced by the encoder |
+| UsbWriteBufCycles | uint64 | Time inside `UsbCdc_WriteToBuffer` — the encoder → USB circular buffer copy |
+| UsbDmaCopyCycles | uint64 | Time inside `CircularBuf_ProcessBytes` — the circular buffer → DMA staging buffer copy |
+| UsbDmaPendingCycles | uint64 | Per-DMA-transfer wire time from `USB_DEVICE_CDC_Write()` success to `WRITE_COMPLETE` event. Sums to (total transfers) × (per-transfer wire time). |
+| UsbDmaIdleCount | uint32 | USB state-machine iterations where the prior DMA transfer was still pending — the "bus idle window" between completion and next transfer start. High values suggest single-in-flight DMA is the bottleneck. |
+
 **Session lifecycle:** Stats are cleared automatically when a new streaming session starts (`STR:START`). They are preserved after `STR:STOP` so the user can query them. A `LOG_E` summary is automatically written at session end if any data was lost (retrieve via `SYSTem:LOG?`).
 
 **Thread safety:** 64-bit counters use critical sections for atomic updates on 32-bit PIC32MZ. `STATS?` returns an atomic snapshot of all fields. `TimerISRCalls` lives in a separate volatile global written only by the timer ISR (priority 1, no concurrent writers); the snapshot read is taken inside the same critical section, which blocks the timer ISR for coherent 64-bit access.
