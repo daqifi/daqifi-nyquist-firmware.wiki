@@ -459,6 +459,7 @@ The legacy aliases in the right-hand column will not be removed without a separa
 | WifiTcpBytesConfirmed | uint64 | Bytes confirmed delivered by WiFi radio callback. If less than WifiTcpBytesSent, data was lost inside the radio module. |
 | WifiTcpSendErrors | uint32 | WiFi send callback errors (negative sentBytes — real failures) |
 | WifiTcpPartialSends | uint32 | Partial sends (callback confirmed fewer bytes than requested — normal TCP segmentation, indicates link pressure) |
+| WifiListenUptimeSec | uint32 | Seconds the TCP listen socket has been continuously open.  0 = currently closed.  Long values combined with the silent-failure log lines (per [#475](https://github.com/daqifi/daqifi-nyquist-firmware/issues/475)) help spot stuck listen sockets even when other fields report healthy state. |
 | EncoderFailures | uint32 | Encode attempts that returned 0 bytes with data available |
 | TimerISRCalls | uint64 | Actual streaming timer ISR entry count this session ([#265](https://github.com/daqifi/daqifi-nyquist-firmware/issues/265)). Distinguishes "timer firing at requested rate" from downstream bottlenecks. Invariant: `TimerISRCalls == TotalSamplesStreamed + QueueDroppedSamples`. Compare against `freq × duration` to detect rate-limiting at the PIC32MZ ~90 kHz hardware ceiling. |
 | SampleLossPercent | uint32 | `QueueDroppedSamples / (TotalSamples + Dropped) * 100` |
