@@ -557,20 +557,42 @@ Buffer sizes and sample pool depth are configurable at runtime to optimize RAM u
 
 | SCPI Command | Description | Range | Default | Firmware Callback |
 | -- | -- | -- | -- | -- |
-| SYSTem:MEMory:SD:BUFfer \<bytes\> | Set SD circular buffer size | 4096-65536, multiple of 512 | 32768 | SCPI_SetMemSdBuf |
-| SYSTem:MEMory:SD:BUFfer? | Query SD circular buffer size | | | SCPI_GetMemSdBuf |
-| SYSTem:MEMory:WIFI:BUFfer \<bytes\> | Set WiFi circular buffer size | 1400-65536 | 14000 | SCPI_SetMemWifiBuf |
-| SYSTem:MEMory:WIFI:BUFfer? | Query WiFi circular buffer size | | | SCPI_GetMemWifiBuf |
-| SYSTem:MEMory:USB:BUFfer \<bytes\> | Set USB circular buffer size | 2048-65536 | 16384 | SCPI_SetMemUsbBuf |
-| SYSTem:MEMory:USB:BUFfer? | Query USB circular buffer size | | | SCPI_GetMemUsbBuf |
-| SYSTem:MEMory:ENCoder:BUFfer \<bytes\> | Set encoder staging buffer size. 8 KB optimal for USB; 16 KB helps SD throughput. | 1024-65536 | 8192 | SCPI_SetMemEncoderBuf |
-| SYSTem:MEMory:ENCoder:BUFfer? | Query encoder buffer size | | | SCPI_GetMemEncoderBuf |
+| SYSTem:MEMory:SD:BUFfer \<bytes\> | **Set** SD circular buffer size (config intent for next StartStreamData) | 4096-65536, multiple of 512 | 32768 | SCPI_SetMemSdBuf |
+| SYSTem:MEMory:SD:BUFfer? | **Query active** SD circular partition size — what's in use right now | | | SCPI_GetMemSdBuf |
+| SYSTem:MEMory:WIFI:BUFfer \<bytes\> | **Set** WiFi circular buffer size (config intent) | 1400-65536 | 14000 | SCPI_SetMemWifiBuf |
+| SYSTem:MEMory:WIFI:BUFfer? | **Query active** WiFi circular partition size | | | SCPI_GetMemWifiBuf |
+| SYSTem:MEMory:USB:BUFfer \<bytes\> | **Set** USB circular buffer size (config intent) | 2048-65536 | 16384 | SCPI_SetMemUsbBuf |
+| SYSTem:MEMory:USB:BUFfer? | **Query active** USB circular partition size | | | SCPI_GetMemUsbBuf |
+| SYSTem:MEMory:ENCoder:BUFfer \<bytes\> | **Set** encoder staging buffer size (config intent). 8 KB optimal for USB; 16 KB helps SD throughput. | 1024-65536 | 8192 | SCPI_SetMemEncoderBuf |
+| SYSTem:MEMory:ENCoder:BUFfer? | **Query active** encoder partition size | | | SCPI_GetMemEncoderBuf |
 | SYSTem:MEMory:SAMPle:POOL \<count\> | Set sample pool depth (0=auto) | 0 or 100-2000 | 1100 (auto) | SCPI_SetMemSamplePool |
 | SYSTem:MEMory:SAMPle:POOL? | Query sample pool depth | | | SCPI_GetMemSamplePool |
 | SYSTem:MEMory:FREE? | Query full memory diagnostics | | | SCPI_GetMemFree |
 | SYSTem:MEMory:AUTO | Auto-balance buffers for active interfaces | | | SCPI_MemAutoBalance |
 | SYSTem:MEMory:RESet | Reset all `SYSTem:MEMory:*` config fields to zero (re-enables auto-balance at next `STR:START`). Rejected while streaming. | | | SCPI_MemReset |
 | SYSTem:MEMory:STACk? | Query all task stack high-water marks | | | SCPI_GetStackStats |
+
+#### Set/Get asymmetry — intentional
+
+Per [#494](https://github.com/daqifi/daqifi-nyquist-firmware/pull/495):
+
+- `SYSTem:MEMory:*:BUFfer <bytes>` writes to **config intent** (the
+  value the next `SYSTem:STReam:STARt` will use as a request).
+- `SYSTem:MEMory:*:BUFfer?` returns the **active partition** size
+  that's actually in use right now (after clamping + auto-balance).
+
+These differ when the partition logic clamps or auto-balances:
+e.g. set 50000 → next start clamps to 32768 due to pool limits.
+The Get reflects what's actually streaming.
+
+The streaming buffer pool is initialized + partitioned at boot, so
+the Get queries always return a non-zero active size unless a
+partition failure has occurred — `0` from one of these queries is a
+diagnostic signal, not a "pre-stream" sentinel.
+
+A separate `SYSTem:MEMory:*:CONFig?` query for the config intent
+(to read back what was set without consulting the active partition)
+is deferred — file a request if needed.
 
 ### Memory Diagnostics Response Fields
 
