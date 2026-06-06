@@ -418,7 +418,7 @@ The legacy aliases in the right-hand column will not be removed without a separa
 ### Command Reference
 | SCPI Command | Description | Example | Firmware Callback |
 | -- | -- | -- | -- |
-| SYSTem:STReam:START | Start streaming enabled channels at specified frequency. `SYSTem:STReam:START 0` disables streaming (always allowed, even under heap pressure). When `STR:INTerface` is set to WiFi, the start is refused if free FreeRTOS heap is below ~10 KB (see [#475](https://github.com/daqifi/daqifi-nyquist-firmware/issues/475) — defensive guard against accumulated heap pressure that causes the WiFi TCP listen socket to silently fail). Pure USB or SD streams are not gated. Legacy alias: `SYSTem:StartStreamData` (#324). | SYSTem:STReam:START 100 | SCPI_StartStreaming | 
+| SYSTem:STReam:START | Start streaming enabled channels at specified frequency. `SYSTem:STReam:START 0` disables streaming (always allowed, even under heap pressure). When `STR:INTerface` is set to WiFi, the start is refused if free FreeRTOS heap is below ~10 KB (see [#475](https://github.com/daqifi/daqifi-nyquist-firmware/issues/475) — defensive guard against accumulated heap pressure that causes the WiFi TCP listen socket to silently fail). Pure USB or SD streams are not gated. **Frequency cap (#524):** a `<freq>` above the device's max safe rate for the current interface/format/channel set is **rejected** with SCPI error `-222` (Data out of range) plus a `LOG_E` detail line (`SYST:LOG?`) — streaming does **not** start and the rate is never silently lowered. The cap is per-interface and per-format (USB / WiFi / SD / USB+SD × Protobuf / CSV); query the current max with `CONF:CAP:JSON?` → `current_max_rate_hz`. Use `SYST:STR:BENCHmark 1` to bypass the cap. Legacy alias: `SYSTem:StartStreamData` (#324). | SYSTem:STReam:START 100 | SCPI_StartStreaming | 
 | SYSTem:STReam:STOP | Stop data streaming. Legacy alias: `SYSTem:StopStreamData` (#324). | SYSTem:STReam:STOP | SCPI_StopStreaming | 
 | SYSTem:STReam:DATA? | Check if streaming is active (0=stopped, 1=streaming). Legacy alias: `SYSTem:StreamData?` (#324). | SYSTem:STReam:DATA? | SCPI_IsStreaming | 
 | SYSTem:STReam:FORmat <br> \<format\>,\<TestData_Len\>| Argument 1: \<format\> <ul><li> 0 = Protobuf</li> <li> 1 = JSON</li><li> 2 = TestData</li></ul> <br> Argument 2 (optional):\<TestData_Len\><ul><li>Specifies the length of TestData.</li><li>This field is applicable only when \<format\> is set to 2 (TestData).</li><li>By default the \<TestData_Len\> = 0 (dynamic length which varies during run-time). The length of the TestData will be equal to the number of bytes written to the buffer upon calling Nanopb_Encode().</li></ul> Additional notes: TestData format is useful to run communication tests. In this mode, the program will first encode the stream data using Nanopb_Encode(), then fill up the write buffer with dummy data until it reaches the length specified by \<TestData_Len\>. The packet structure for TestData is demonstrated below: <br><br> Byte [0] - The first byte is always a '#', which indicates a header byte. <br><br> Byte [1] - Byte [4] - 32-bit tick in 1 millisecond resolution. <br><br> Byte [5] - Byte [6] - 16-bit cycle counter, increments every packet. Useful for packet loss detection. <br><br> Byte [7] - Byte [TestData_Len-5] - padded with Dummy Data. <br><br> Byte [TestData_Len-4] - Byte[TestData_Len-3] - 16-bit checksum using simple additive summation. <br><br> Byte [TestData_Len-2] - Byte[TestData_Len-1] - 2 bytes delimiter '\r\n' | SYSTem:STReam:FORmat 2,1000 <br> Sets the stream format to TestData with fixed length at 1000 bytes (maximum length). | SCPI_SetStreamFormat |
@@ -537,20 +537,26 @@ SYSTem:STReam:TEST:PATtern?            # Query current pattern
 5. Check results: `SYST:STR:STATS?`
 6. Restore: `SYST:STR:BENCHmark 0`
 
-**Measured Zero-Loss Throughput Ceilings (NQ1, test patterns):**
+**Measured Zero-Loss Throughput Ceilings (NQ1, real ADC, sustained — #524 3-run characterization):**
+
+> Fused from three corroborating sweeps; these are the per-interface/format ceilings the firmware frequency cap is fitted to (see `daqifi-python-test-suite` `benchmarks/524_streaming_characterization`). USB/WiFi KB/s is measured wire rate; SD logs to card (throughput is storage-side). WiFi figures are environment-dependent.
 
 | Interface | Format | Channels | Max Rate | KB/s |
 |-----------|--------|----------|--------:|-----:|
-| USB | CSV | 1 | 13 kHz | 210 |
-| USB | CSV | 16 | 3 kHz | 766 |
-| USB | PB | 1 | 5 kHz | 62 |
-| USB | PB | 16 | 3 kHz | 136 |
-| SD | CSV | 1 | 5 kHz | 84 |
-| SD | CSV | 16 | 1 kHz | 272 |
-| SD | PB | 1 | 5 kHz | 61 |
-| SD | PB | 16 | 1 kHz | 46 |
-| WiFi | PB | 16 | 1 kHz | 49 |
-| WiFi | CSV | 16 | 1 kHz | 206 |
+| USB | PB | 1 | 15 kHz | 158 |
+| USB | PB | 16 | 7 kHz | 274 |
+| USB | CSV | 1 | 15 kHz | 224 |
+| USB | CSV | 16 | 2 kHz | 480 |
+| WiFi | PB | 1 | 11.25 kHz | 116 |
+| WiFi | PB | 16 | 5 kHz | 198 |
+| WiFi | CSV | 1 | 9 kHz | 135 |
+| WiFi | CSV | 16 | 1.25 kHz | 307 |
+| SD | PB | 1 | 9 kHz | — |
+| SD | PB | 16 | 5 kHz | — |
+| SD | CSV | 1 | 7.5 kHz | — |
+| SD | CSV | 16 | 1.5 kHz | — |
+| USB+SD | PB | 1 | 8 kHz | 84 |
+| USB+SD | CSV | 1 | 8 kHz | 120 |
 
 ## Dynamic Memory Management Commands
 
