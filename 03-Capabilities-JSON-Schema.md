@@ -138,13 +138,13 @@ Describes the streaming-data subsystem (the protobuf / CSV / JSON sample stream 
     "per_tick_budget_hz": 110000,
     "per_tick_overhead": 6
   },
-  "rate_validation": "silent_cap",
+  "rate_validation": "error",
   "buffer_ranges_bytes": {
-    "usb":         { "min": 2048, "max": 65536, "default": 16384 },
+    "usb":         { "min": 4096, "max": 65536, "default": 16384 },
     "wifi":        { "min": 1400, "max": 65536, "default": 14000 },
     "sd":          { "min": 4096, "max": 65536, "default": 32768 },
     "encoder":     { "min": 1024, "max": 65536, "default":  8192 },
-    "sample_pool": { "min":  100, "max":  2000, "default":  1100 }
+    "sample_pool": { "min":  100, "max": 10000, "default":  1100 }
   },
   "test_patterns": [0, 1, 2, 3, 4, 5, 6],
   "extensions": {}
@@ -160,7 +160,7 @@ Describes the streaming-data subsystem (the protobuf / CSV / JSON sample stream 
 | `conservative_envelope_hz` | uint | A frequency the client can request *without checking the rate model* and expect zero drops across all variants and channel configs. NQ1: 500 Hz. Treat as the "always works" floor for product UI. |
 | `current_max_rate_hz` | uint | Live cap given the currently enabled channel set. `0` if nothing enabled (idle). Recompute by re-querying capabilities after changing the channel mask. |
 | `rate_model` | object | Closed-form formula and constants the client can use to predict the cap *without* round-tripping a live query for every UI scrub. See "rate_model" section below. |
-| `rate_validation` | string | `"silent_cap"` — if the client requests above the model's predicted cap, the firmware silently caps to a safe value rather than rejecting the request. The value the firmware actually adopted is observable via `current_max_rate_hz` after starting. |
+| `rate_validation` | string | `"error"` (since #524) — if the client requests above the cap, the firmware **rejects** the request with SCPI error `-222` plus a `LOG_E` detail line stating the achievable max; it never silently changes the rate. Pre-validate against `current_max_rate_hz`. |
 | `buffer_ranges_bytes` | object | Allowed [min, max, default] for each tunable buffer. Used by the `SYSTem:MEMory:*:BUFfer` knobs. |
 | `test_patterns[]` | uint array | Pattern IDs accepted by `SYSTem:STReam:TEST:PATtern`. `0` = real ADC data, `1`-`6` = synthetic patterns for regression testing. |
 

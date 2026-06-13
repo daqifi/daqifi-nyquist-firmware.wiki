@@ -569,11 +569,11 @@ Buffer sizes and sample pool depth are configurable at runtime to optimize RAM u
 | SYSTem:MEMory:SD:BUFfer? | **Query active** SD circular partition size — what's in use right now | | | SCPI_GetMemSdBuf |
 | SYSTem:MEMory:WIFI:BUFfer \<bytes\> | **Set** WiFi circular buffer size (config intent) | 1400-65536 | 14000 | SCPI_SetMemWifiBuf |
 | SYSTem:MEMory:WIFI:BUFfer? | **Query active** WiFi circular partition size | | | SCPI_GetMemWifiBuf |
-| SYSTem:MEMory:USB:BUFfer \<bytes\> | **Set** USB circular buffer size (config intent) | 2048-65536 | 16384 | SCPI_SetMemUsbBuf |
+| SYSTem:MEMory:USB:BUFfer \<bytes\> | **Set** USB circular buffer size (config intent) | 4096-65536 | 16384 | SCPI_SetMemUsbBuf |
 | SYSTem:MEMory:USB:BUFfer? | **Query active** USB circular partition size | | | SCPI_GetMemUsbBuf |
 | SYSTem:MEMory:ENCoder:BUFfer \<bytes\> | **Set** encoder staging buffer size (config intent). 8 KB optimal for USB; 16 KB helps SD throughput. | 1024-65536 | 8192 | SCPI_SetMemEncoderBuf |
 | SYSTem:MEMory:ENCoder:BUFfer? | **Query active** encoder partition size | | | SCPI_GetMemEncoderBuf |
-| SYSTem:MEMory:SAMPle:POOL \<count\> | Set sample pool depth (0=auto) | 0 or 100-2000 | 1100 (auto) | SCPI_SetMemSamplePool |
+| SYSTem:MEMory:SAMPle:POOL \<count\> | Set sample pool depth (0=auto) | 0 or 100-10000 | 1100 (auto) | SCPI_SetMemSamplePool |
 | SYSTem:MEMory:SAMPle:POOL? | Query sample pool depth | | | SCPI_GetMemSamplePool |
 | SYSTem:MEMory:FREE? | Query full memory diagnostics | | | SCPI_GetMemFree |
 | SYSTem:MEMory:AUTO | Auto-balance buffers for active interfaces | | | SCPI_MemAutoBalance |
@@ -622,7 +622,7 @@ is deferred — file a request if needed.
 
 ### Auto-Balance Algorithm
 
-`SYSTem:MEMory:AUTO` queries the active streaming interface (`SYSTem:STReam:INTerface`) and SD enable state, then allocates default buffer sizes only for enabled interfaces. Remaining streaming pool space goes to the sample pool (clamped 100-2000). Also re-partitions the 124KB coherent pool among all three DMA consumers (SD write, USB write, WiFi SPI staging) — inactive interfaces get minimums, active interfaces split remaining space (SD 50%, USB 30%, WiFi 20%; single-active gets everything). Returns the allocation as `"USB:<n>,WiFi:<n>,SD:<n>,Encoder:<n>,Pool:<n>,UsbDma:<n>,WifiDma:<n>,SdDma:<n>"`.
+`SYSTem:MEMory:AUTO` queries the active streaming interface (`SYSTem:STReam:INTerface`) and SD enable state, then allocates default buffer sizes only for enabled interfaces. Remaining streaming pool space goes to the sample pool (clamped 100-10000, `MIN_AIN_SAMPLE_COUNT`-`MAX_AIN_SAMPLE_COUNT`). Also re-partitions the 124KB coherent pool among all three DMA consumers (SD write, USB write, WiFi SPI staging) — inactive interfaces get minimums, active interfaces split remaining space (SD 50%, USB 30%, WiFi 20%; single-active gets everything). Returns the allocation as `"USB:<n>,WiFi:<n>,SD:<n>,Encoder:<n>,Pool:<n>,UsbDma:<n>,WifiDma:<n>,SdDma:<n>"`.
 
 ## SD Logging Commands
 | SCPI Command | Description | Example | Firmware Callback |
