@@ -7,7 +7,7 @@ The Nyquist talks to the SD card in **SPI mode** on a bus shared with the WINC15
 Any of the following, **cured by removing the card**:
 
 - **WiFi dead or flaky while the card is inserted** — the device log (`SYST:LOG?`) shows `WiFi driver not ready (status=-1), retrying...`; WiFi module firmware reads `0.0.0`; WiFi-module updates fail with bogus chip IDs (e.g. `0x00050000`). A misbehaving card can electrically disturb the shared SPI bus during the WiFi module's own transfers — by mere presence, even when the SD subsystem never touches it.
-- **Writes fail after the first ~32 KB** (one FAT32 cluster on a 64 GB volume) while directory listing and reads work; file deletes hang and time out (`[SD] WaitForCompletion timeout`). Signature of a card whose SPI-mode write path enters multi-second busy states after the first burst.
+- **File deletes hang and time out** (`[SD] WaitForCompletion timeout`) while directory listing and reads work — signature of a card whose SPI-mode operations stall indefinitely. ⚠️ Note: firmware **before the #594 benchmark fix** reported `SD:BENCH - Write failed at 32768/...` on *every* card — that was a firmware bug in the benchmark command (producer aborted on a momentarily-full buffer), **not** a card symptom. Retest write health with post-fix firmware (`SYST:STOR:SD:BENCHmark`) before condemning a card for write failures.
 - Progressive throughput collapse during long logging sessions on a heavily-used card (distinct issue — fixed by reformatting; see the periodic-reformat recommendation in the release notes).
 
 Firmware ≥ v3.6.3 logs an advisory when WiFi is unreachable but the bus probes read clean: *"if an SD card is inserted, try removing it."* Take it literally — it is the single highest-yield troubleshooting step.
@@ -16,7 +16,7 @@ Firmware ≥ v3.6.3 logs an advisory when WiFi is unreachable but the bus probes
 
 | Card | Result |
 |---|---|
-| Amazon Basics microSDXC **A2** 64 GB V30 | **Incompatible.** WiFi wedged 8/9 boots with card present (including with all SD traffic disabled in a test build — presence alone disturbs the WINC's transfers). Writes die at the first cluster boundary; deletes hang. Identical behavior across three firmware vintages (pre/post #487 clocks, pre/post #567), with spec-max busy timeouts, and with FSInfo distrust — not a firmware-settings issue. The same card writes 2 GB at 26 MB/s in a PC reader (native 4-bit mode): the card is healthy; its SPI-mode implementation is not. Note: this unit is believed to have passed a device read/write benchmark in the past — treat the model as unreliable for SPI-mode hosts regardless of any single passing test. |
+| Amazon Basics microSDXC **A2** 64 GB V30 | **Incompatible.** WiFi wedged 8/9 boots with card present (including with all SD traffic disabled in a test build — presence alone disturbs the WINC's transfers). Deletes hang (operation timeouts). The WiFi-disturbance finding is solid (isolation-build proven, 6/6, across three firmware vintages). The original "writes die at 32 KB" claim is **partially retracted**: it was contaminated by the #594 benchmark bug (which failed at 32768 on healthy cards too) — write health of this card is pending retest on post-fix firmware. The same card writes 2 GB at 26 MB/s in a PC reader (native 4-bit mode). |
 | SDHC-class bench cards (≤32 GB, multiple brands) | Clean — including gigabyte-scale overnight logging and 6/6-boot WiFi coexistence checks. |
 
 ## Recommendations
