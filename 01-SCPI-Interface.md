@@ -779,3 +779,17 @@ SYSTem:STORage:SD:GET "data.csv"
 **Note:** WiFi does not need to be disabled for SD logging. However, WiFi *streaming* (`SYSTem:STReam:INTerface 1` or `3`) cannot be used simultaneously with SD logging due to shared SPI bus. WiFi firmware update is also blocked while SD is busy.
 
  
+
+
+## SPI Bus Diagnostics (v3.6.4+, #589/#594/#597)
+
+The SD card and WiFi module share SPI4. These queries diagnose bus-level faults (e.g. an SPI-mode-incompatible card - see the SD-Card-Compatibility page):
+
+| Command | Response | Description |
+|---------|----------|-------------|
+| `SYSTem:DIAGnostic:SPIBus?` | `CLEAR\|JAMMED\|BUSY\|INDETERMINATE[,QUARANTINED]` | Passive + active bus probe: pull-up sampling of MISO with both chip-selects deasserted, then clocked probes (bare 0xFF and an unselected SD CMD0 frame). `QUARANTINED` = the SD subsystem is suspended after a confirmed jam. |
+| `SYSTem:DIAGnostic:SPIBus:CROSScs?` | `CLEAR\|RESPONSE\|BUSY\|INDETERMINATE` | Clock burst with the WiFi module's CS manually asserted - detects a card that reacts to the co-tenant's chip select. Run only while WiFi is already failing. |
+| `SYSTem:DIAGnostic:SPIBus:MISOFight?` | mismatch count (0-64), `4294967295` = bus busy | Drives MISO as a GPIO through 0/1 patterns and counts read-back fights - detects a device clamping an actively-driven net. |
+| `SYSTem:DIAGnostic:SPIBus:STATs?` | `RejStale=N,RejExclusive=N,RejLock=N,RejQueueFull=N` | Cumulative DRV_SPI transfer-rejection counters by class since boot - quantifies bus contention/arbitration health. |
+
+Related: automatic jam handling (probe -> release ritual -> SD quarantine + QUES bit 13) runs when WiFi initialization fails persistently; `SYST:LOG?` carries the verdicts, including the definitive "card IS present" advisory when an attached card coincides with an unreachable WiFi module.
