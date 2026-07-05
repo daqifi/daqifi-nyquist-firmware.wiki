@@ -79,6 +79,8 @@ The firmware sets these bits in the QUES condition register to reflect streaming
 | 9   | 512   | WiFi Overflow | WiFi circular buffer overflow detected |
 | 10  | 1024  | SD Overflow | SD write failure detected |
 | 11  | 2048  | Encoder Fail | Encoder returned 0 bytes with data available |
+| 12  | 4096  | Transport Down | All configured transports unhealthy beyond the grace window; streaming auto-stopped (#397) |
+| 13  | 8192  | SPI Bus Fault | Shared SPI4 bus jam detected (#589) - set by the WiFi-init jam check; survives streaming-session clears; cleared by `SYSTem:STORage:SD:ENAble 1` after card removal/reseat |
 
 QUES bits are set in real-time during streaming and cleared when streaming stops. The QUES CONDition register reflects current health; the QUES EVENt register latches transitions (clears on read).
 
