@@ -27,6 +27,19 @@ Firmware ≥ v3.6.3 logs an advisory when WiFi is unreachable but the bus probes
 - Reformat cards periodically for long logging deployments (write performance on a well-used FAT32 card degrades measurably — bench-verified).
 - If WiFi misbehaves in the field, **eject the SD card first** — before any other diagnosis, including WiFi-module reflashing.
 
-## Root-cause background
+## Root cause — solved (2026-07-05, logic-analyzer proof)
+
+The mechanism was pinned down with a Saleae analog capture of the shared MISO node during a WINC init exchange with the incompatible card inserted:
+
+- Idle: the node reads a clean 3.2-3.3 V.
+- During WINC response bits: a hard plateau at **~1.5 V — mid-rail** — for exactly the duty cycle of the WINC's answer bits.
+
+**The card's DAT0 (DO) output driver never tri-states.** From power-up it actively drives the line high regardless of chip-select state (asserting its CS does not release it; spec-compliant cards only drive DO during response windows). On this board each slave's data-out joins the PIC's MISO input through a 62 Ω series resistor, so when the WINC answers, the two push-pull drivers form a divider: the WINC's reply is crushed to ~1.5 V, inside the PIC input's Schmitt dead zone, which therefore keeps reading high (0xFF). The WiFi module was answering perfectly the whole time — its answers simply never arrived.
+
+This explains every symptom: presence-only interference (no SD traffic needed), all idle/active bus probes reading clean (a driven-high and a pulled-up line are indistinguishable at the node, and the 62 Ω isolation hides the fight from GPIO read-back tests), the card's own SD operation being flawless (when legitimately selected it drives data correctly; the WINC tri-states honestly), perfect behavior in PC readers (4-bit mode, no shared bus), and occasional clean boots (the defective driver occasionally powers up tri-stated).
+
+**No firmware change can fix this** — one cannot release another chip's stuck output driver. The definitive hardware mitigations are tracked in daqifi-nyquist-hardware-design#1 (bus isolator on the card's DO, or a VDD load switch enabling detect-and-disable). Firmware ships detection + advisory (see above).
+
+## Original investigation background
 
 The SD card and WiFi module share SPI4 (the card has no power switch — VDD is hardwired, so firmware cannot power-cycle a misbehaving card; a VDD load switch is proposed for a future hardware revision). A card whose SPI-mode state machine reacts to bus traffic it should ignore corrupts the WiFi module's transfers in ways that are invisible to idle-bus probes and identical in symptom to a dead WiFi module. Full investigation record: firmware issues #587, #589, #590, #592, #594 and hardware-design #1.
