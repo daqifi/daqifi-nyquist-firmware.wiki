@@ -43,3 +43,35 @@ This explains every symptom: presence-only interference (no SD traffic needed), 
 ## Original investigation background
 
 The SD card and WiFi module share SPI4 (the card has no power switch — VDD is hardwired, so firmware cannot power-cycle a misbehaving card; a VDD load switch is proposed for a future hardware revision). A card whose SPI-mode state machine reacts to bus traffic it should ignore corrupts the WiFi module's transfers in ways that are invisible to idle-bus probes and identical in symptom to a dead WiFi module. Full investigation record: firmware issues #587, #589, #590, #592, #594 and hardware-design #1.
+
+
+## Confirmed incompatible model: Amazon Basics microSDXC (ASIN B08TJTB8XS)
+
+**2026-07-06 — model-wide, not a defective unit.** Two separate cards of this
+model were each tested in two different Nyquist units under the strict
+protocol (card inserted → reboot → WiFi association check → `SYST:LOG?`):
+
+| Card | Unit | WiFi | SD logging | Advisory fired |
+|---|---|---|---|---|
+| Unit A | COM10 board (…026A) | **killed** | clean (zero drops) | yes |
+| Unit A | COM3 board (…E8A7) | **killed** | clean (13.7k samples, 0 drops) | yes |
+| Unit B (same model) | COM3 board (…E8A7) | **killed** | clean (13.7k samples, 0 drops) | yes |
+| *(negative control: empty slot)* | COM3 board | associates normally | — | no |
+
+Key traps this model teaches:
+
+1. **It is a perfectly good storage device.** Logging to it is flawless at
+   rated speeds — nothing about normal SD usage looks wrong. The only symptom
+   is WiFi never associating.
+2. **Hot-insert testing produces false NEGATIVES.** Inserted after WiFi is
+   already up, the bus probes read CLEAR and nothing obvious fails — the
+   interference is transfer-speed-level (probe-invisible) and the fatal
+   window is the WiFi module's cold init. Always test with the strict
+   reboot protocol above.
+3. Brand alone decides nothing: a *different* Amazon Basics model
+   (64 GB microSDXC UHS-I A2 V30) tested clean on the same benches
+   (2026-07-04) and remains on the compatible list.
+
+Firmware v3.7.0+ detects the condition at boot and logs:
+`WiFi unreachable and an SD card IS present on the shared bus - the card is
+likely bus-incompatible; remove it`.
