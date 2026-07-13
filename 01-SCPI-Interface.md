@@ -618,6 +618,9 @@ is deferred — file a request if needed.
 | HeapFree | uint32 | Currently free heap bytes |
 | HeapUsed | uint32 | Currently used heap bytes |
 | HeapMinEverFree | uint32 | Lowest heap free since boot (high-water mark) |
+| LargestFreeBlock | uint32 | Largest single contiguous free heap block (bytes), from `vPortGetHeapStats`. Distinguishes a genuine leak (total free falling) from fragmentation (total flat, largest block shrinking). A ~4.5 KB allocation needs one contiguous block this size. |
+| SmallestFreeBlock | uint32 | Smallest contiguous free heap block (bytes) |
+| HeapFreeBlocks | uint32 | Number of free blocks in the heap (1 = unfragmented; rising = fragmenting) |
 | CoherentPoolTotal | uint32 | Total DMA-safe coherent pool size (126976 bytes) |
 | CoherentPoolFree | uint32 | Free coherent pool bytes |
 | SdCircularSize | uint32 | Current SD circular buffer partition size (streaming pool) |
