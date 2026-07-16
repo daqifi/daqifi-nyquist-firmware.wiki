@@ -199,7 +199,7 @@ A general-purpose **SPI1 master** on the 16-pin user DIO terminal (issue #665, p
 
 | SCPI Command | Description | Example | Firmware Callback |
 | -- | -- | -- | -- |
-| SYSTem:COMMunicate:SPI:CONFig | Configure the SPI master: `<mosiDio\|-1>,<misoDio\|-1>,<csDio\|-1>,<baudHz>,<mode 0-3>[,<order 0=MSB\|1=LSB>]`. SCK is implicitly DIO0. Rejected while enabled. | SYST:COMM:SPI:CONF 2,5,1,100000,0 | SCPI_SpiConfigSet |
+| SYSTem:COMMunicate:SPI:CONFig | Configure the SPI master: `<mosiDio\|-1>,<misoDio\|-1>,<csDio\|-1>,<baudHz\|0=100kHz default>,<mode 0-3>[,<order 0=MSB\|1=LSB>]`. SCK is implicitly DIO0. Rejected while enabled. | SYST:COMM:SPI:CONF 2,5,1,100000,0 | SCPI_SpiConfigSet |
 | SYSTem:COMMunicate:SPI:CONFig? | Get the stored config + state as JSON: `{Sck,Mosi,Miso,Cs,Baud,Mode,LsbFirst,Enabled,ActualBaud}` (`-1` = unused line). | SYST:COMM:SPI:CONF? | SCPI_SpiConfigGet |
 | SYSTem:COMMunicate:SPI:ENAble | Apply the config (claim pins, remap PPS, power SPI1, start) with `1`, or tear it down with `0`. | SYST:COMM:SPI:ENA 1 | SCPI_SpiEnableSet |
 | SYSTem:COMMunicate:SPI:ENAble? | Query whether the SPI master is active (1/0). | SYST:COMM:SPI:ENA? | SCPI_SpiEnableGet |
