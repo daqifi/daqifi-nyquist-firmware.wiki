@@ -205,6 +205,22 @@ A general-purpose **SPI1 master** on the 16-pin user DIO terminal (issue #665, p
 | SYSTem:COMMunicate:SPI:ENAble? | Query whether the SPI master is active (1/0). | SYST:COMM:SPI:ENA? | SCPI_SpiEnableGet |
 | SYSTem:COMMunicate:SPI:TRANsfer? | Full-duplex transfer of a hex byte string (≤256 bytes, quoted). CS is asserted around the whole frame; returns the received MISO bytes as hex. With no slave, MISO reads `00` (180K pull-down). | SYST:COMM:SPI:TRAN? "9F00" | SCPI_SpiTransfer |
 
+## UART Commands (User UART on DIO Terminal)
+
+User async UART (#16, epic #664) on the 16-pin DIO terminal. The firmware auto-selects one of U1/U2/U3/U5/U6 from the requested RX/TX DIO pair (U4 is the debug UART). TX swings at the +5V_D buffer rail (mind 3.3 V-only devices); RX returns through the 100K terminal read path (~1–2 µs RC), so clean reception is bounded to roughly 100–250 kbit/s — **115200 is the validated default**. Reachable pairs: U1/U5 RX{5,7,15} TX{2,4,6,14}; U3 RX{2,4,6,14} TX{5,7,15}; U2 RX{3,12} TX{0,11}; U6 RX{0,11} TX{3,12}. Pins are claimed through the DIO ownership registry (DIO:PORt and streaming won't stomp them). **Phase 1: RX is polled** — READ? drains the hardware FIFO, so read promptly for bursts longer than the FIFO (an interrupt-fed RX ring is a follow-up); 8-bit data only.
+
+| Command | Description | Example | Callback |
+| -- | -- | -- | -- |
+| SYSTem:COMMunicate:UART:CONFig | Configure: `<rxDio\|-1>,<txDio\|-1>,<baud>[,<data 8>,<parity 0=N\|1=E\|2=O>,<stop 1\|2>]`. -1 = unused direction. Baud rounds to the nearest achievable rate. Rejected while enabled. | SYST:COMM:UART:CONF 5,2,115200 | SCPI_UartConfigSet |
+| SYSTem:COMMunicate:UART:CONFig? | Stored config + state as JSON: `{Rx,Tx,Baud,Data,Parity,Stop,RxInv,TxInv,Enabled,ActualBaud}` (`-1` = unused line). | SYST:COMM:UART:CONF? | SCPI_UartConfigGet |
+| SYSTem:COMMunicate:UART:ENAble | Apply the config (claim pins, remap PPS, power the UART, start) with `1`, or tear it down with `0`. | SYST:COMM:UART:ENA 1 | SCPI_UartEnableSet |
+| SYSTem:COMMunicate:UART:ENAble? | Query whether the UART is active (1/0). | SYST:COMM:UART:ENA? | SCPI_UartEnableGet |
+| SYSTem:COMMunicate:UART:INVert | Set RX/TX idle inversion: `<rx 0\|1>,<tx 0\|1>` (RXINV / UTXINV — inverted-idle sensors, optical links). | SYST:COMM:UART:INV 1,0 | SCPI_UartInvertSet |
+| SYSTem:COMMunicate:UART:INVert? | Query inversion as JSON `{RxInv,TxInv}`. | SYST:COMM:UART:INV? | SCPI_UartInvertGet |
+| SYSTem:COMMunicate:UART:WRITe | Transmit a hex byte string (≤256 bytes). Blocking with timeout. | SYST:COMM:UART:WRIT 4154 | SCPI_UartWrite |
+| SYSTem:COMMunicate:UART:READ? | Return up to `<maxN>` (≤256) pending RX bytes as hex (empty if none). | SYST:COMM:UART:READ? 64 | SCPI_UartRead |
+| SYSTem:COMMunicate:UART:COUNt? | RX status as JSON `{Pending,Overflow}` (Pending ≥1 if a byte is ready; Overflow counts FIFO/OERR overruns). | SYST:COMM:UART:COUN? | SCPI_UartCount |
+
 ## WiFi Commands
 
 > **Note:** Commands marked **Requires WiFi powered** return `SCPI_ERROR_EXECUTION_ERROR` when WiFi is disabled (STANDBY mode). Configuration SET commands and queries for settings (SSID?, NETType?, SECurity?) work in any power state. In STA mode with DHCP, `ADDRess?`, `MASK?`, and `GATEway?` return DHCP-assigned values; use the `CONFigure:` variants to read user-configured values.
