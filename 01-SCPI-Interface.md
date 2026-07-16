@@ -217,7 +217,7 @@ User async UART (#16, epic #664) on the 16-pin DIO terminal. The firmware auto-s
 | SYSTem:COMMunicate:UART:ENAble? | Query whether the UART is active (1/0). | SYST:COMM:UART:ENA? | SCPI_UartEnableGet |
 | SYSTem:COMMunicate:UART:INVert | Set RX/TX idle inversion: `<rx 0\|1>,<tx 0\|1>` (RXINV / UTXINV — inverted-idle sensors, optical links). | SYST:COMM:UART:INV 1,0 | SCPI_UartInvertSet |
 | SYSTem:COMMunicate:UART:INVert? | Query inversion as JSON `{RxInv,TxInv}`. | SYST:COMM:UART:INV? | SCPI_UartInvertGet |
-| SYSTem:COMMunicate:UART:WRITe | Transmit a hex byte string (≤256 bytes). Blocking with timeout. | SYST:COMM:UART:WRIT 4154 | SCPI_UartWrite |
+| SYSTem:COMMunicate:UART:WRITe | Transmit a hex byte string (≤128 bytes; split larger frames). Blocking with timeout. | SYST:COMM:UART:WRIT 4154 | SCPI_UartWrite |
 | SYSTem:COMMunicate:UART:READ? | Return up to `<maxN>` (≤256) pending RX bytes as hex (empty if none). | SYST:COMM:UART:READ? 64 | SCPI_UartRead |
 | SYSTem:COMMunicate:UART:COUNt? | RX status as JSON `{Pending,Overflow}` (Pending ≥1 if a byte is ready; Overflow counts FIFO/OERR overruns). | SYST:COMM:UART:COUN? | SCPI_UartCount |
 
