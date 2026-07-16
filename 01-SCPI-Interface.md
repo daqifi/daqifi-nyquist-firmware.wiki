@@ -187,6 +187,24 @@ See `docs/PIPELINE_TIMING.md` in the firmware repo for captured timing measureme
 | PWM:CHannel:ENable| Enable PWM in a particular channel. This command should be used everytime a new PWM channel needs to be used, before using commands like PWM:CHannel:FREQuency, and PWM:CHannel:DUTY. | PWM:CHannel:ENable 0,1 (Enable PWM in channel 0)<br>PWM:CHannel:ENable 0,0 (Disable PWM in channel 0) | SCPI_PWMChannelEnableSet |
 | PWM:CHannel:ENable? | Check if PWM is enabled in a channel. Parameter passed is the PWM channel number that needs to be checked. | PWM:CHannel:ENable? 0 | SCPI_PWMChannelEnableGet |
 
+## SPI Commands (User SPI Master on DIO Terminal)
+
+A general-purpose **SPI1 master** on the 16-pin user DIO terminal (issue #665, part of the digital-sensor epic #664), for driving SPI sensors / MCUs / SBCs.
+
+**Pin roles:** **SCK is always DIO0** (fixed SCK1). **MOSI** may be DIO 2, 4, 5, 6, 7, 14, or 15 (SDO1 via PPS). **MISO** may be DIO 5, 7, or 15 (SDI1, PPS group 1). **CS** may be any free DIO (driven as an active-low software GPIO); DIO1 is ideal (no PPS functions). Pass `-1` for an unused MOSI/MISO/CS line. A pin cannot serve two roles, and DIO0 is reserved for SCK.
+
+**Electrical:** outputs (SCK/MOSI/CS) swing at the terminal's +5V_D buffer rail (mind 3.3 V-only slaves). MISO returns through the terminal's 100K series read resistor (~1–2 µs RC), so full-duplex reads are bounded to roughly 100–500 kHz SCK regardless of the requested baud; write-only devices can clock faster (silicon max 42 MHz). Default suggestion 100 kHz.
+
+**Ownership:** enabling SPI claims its pins through the DIO ownership registry — `DIO:PORt:*` writes and `PWM:CHannel:*` on a claimed pin return an execution error naming the owner (retrieve via `SYST:LOG?`); conversely, an active PWM on a needed pin blocks SPI enable.
+
+| SCPI Command | Description | Example | Firmware Callback |
+| -- | -- | -- | -- |
+| SYSTem:COMMunicate:SPI:CONFig | Configure the SPI master: `<mosiDio\|-1>,<misoDio\|-1>,<csDio\|-1>,<baudHz>,<mode 0-3>[,<order 0=MSB\|1=LSB>]`. SCK is implicitly DIO0. Rejected while enabled. | SYST:COMM:SPI:CONF 2,5,1,100000,0 | SCPI_SpiConfigSet |
+| SYSTem:COMMunicate:SPI:CONFig? | Get the stored config + state as JSON: `{Sck,Mosi,Miso,Cs,Baud,Mode,LsbFirst,Enabled,ActualBaud}` (`-1` = unused line). | SYST:COMM:SPI:CONF? | SCPI_SpiConfigGet |
+| SYSTem:COMMunicate:SPI:ENAble | Apply the config (claim pins, remap PPS, power SPI1, start) with `1`, or tear it down with `0`. | SYST:COMM:SPI:ENA 1 | SCPI_SpiEnableSet |
+| SYSTem:COMMunicate:SPI:ENAble? | Query whether the SPI master is active (1/0). | SYST:COMM:SPI:ENA? | SCPI_SpiEnableGet |
+| SYSTem:COMMunicate:SPI:TRANsfer? | Full-duplex transfer of a hex byte string (≤256 bytes, quoted). CS is asserted around the whole frame; returns the received MISO bytes as hex. With no slave, MISO reads `00` (180K pull-down). | SYST:COMM:SPI:TRAN? "9F00" | SCPI_SpiTransfer |
+
 ## WiFi Commands
 
 > **Note:** Commands marked **Requires WiFi powered** return `SCPI_ERROR_EXECUTION_ERROR` when WiFi is disabled (STANDBY mode). Configuration SET commands and queries for settings (SSID?, NETType?, SECurity?) work in any power state. In STA mode with DHCP, `ADDRess?`, `MASK?`, and `GATEway?` return DHCP-assigned values; use the `CONFigure:` variants to read user-configured values.
