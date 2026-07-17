@@ -221,6 +221,21 @@ User async UART (#16, epic #664) on the 16-pin DIO terminal. The firmware auto-s
 | SYSTem:COMMunicate:UART:READ? | Return up to `<maxN>` (≤256) pending RX bytes as hex (empty if none). | SYST:COMM:UART:READ? 64 | SCPI_UartRead |
 | SYSTem:COMMunicate:UART:COUNt? | RX status as JSON `{Pending,Overflow}` (Pending ≥1 if a byte is ready; Overflow counts FIFO/OERR overruns). | SYST:COMM:UART:COUN? | SCPI_UartCount |
 
+## I2C Commands (User I2C on DIO Terminal)
+
+User I2C master (#15, epic #664) via the on-board **PCA9516A 5-channel hub** on PIC **I2C2** (SDA2=RA3, SCL2=RA2). The hub is a transparent repeater — **it has no I2C address**; its two stuffed segments are switched by GPIO enables, not by I2C. **Segment 1**: SCL→DIO10, SDA→DIO11 (on by default); **Segment 2**: SCL→DIO8, SDA→DIO9. Enabling a segment claims its two DIO channels through the ownership registry (set to input so the open-drain hub drives the terminal) — `DIO:PORt`/PWM on a claimed pin is rejected and names I2C. All enabled segments + the upstream form **one logical bus / one address space**. Bus levels are 3.3 V. Frequencies ≥400 kHz are rejected (erratum #37); a combined write+read is capped at 500 B (erratum #6). Transfers are polled from SCPI context (yield during long waits) and bounded — a stuck bus times out and self-recovers (9 SCL pulses + STOP); a plain NACK does not.
+
+| Command | Description | Example | Callback |
+| -- | -- | -- | -- |
+| SYSTem:COMMunicate:I2C:ENAble | Master on/off: `1` powers I2C2 (ungates PMD, verifies the module clocked), claims the enabled segments' DIO pairs, and raises their hub enables; `0` tears it down. | SYST:COMM:I2C:ENA 1 | SCPI_I2cEnableSet |
+| SYSTem:COMMunicate:I2C:ENAble? | Query whether the master is active (1/0). | SYST:COMM:I2C:ENA? | SCPI_I2cEnableGet |
+| SYSTem:COMMunicate:I2C:SEGment | Enable/disable a hub segment: `<1\|2>,<0\|1>` (drives EN1=RH14 / EN2=RA14; claims/releases that DIO pair live when the master is on). Default seg1=on, seg2=off. | SYST:COMM:I2C:SEG 2,1 | SCPI_I2cSegmentSet |
+| SYSTem:COMMunicate:I2C:SEGment? | Query a segment's enabled state (1/0): `<1\|2>`. | SYST:COMM:I2C:SEG? 1 | SCPI_I2cSegmentGet |
+| SYSTem:COMMunicate:I2C:FREQuency | Set the bus frequency in Hz (default 100000; ≥400000 rejected — erratum #37). BRG is rounded so the actual rate never exceeds the request. | SYST:COMM:I2C:FREQ 100000 | SCPI_I2cFreqSet |
+| SYSTem:COMMunicate:I2C:FREQuency? | Frequency as JSON `{Freq,ActualFreq}` (requested vs BRG-rounded actual). | SYST:COMM:I2C:FREQ? | SCPI_I2cFreqGet |
+| SYSTem:COMMunicate:I2C:SCAN? | 7-bit address sweep (0x08–0x77); returns a comma list of ACKing addresses (empty if none). Diagnostic — issue off the streaming path. | SYST:COMM:I2C:SCAN? | SCPI_I2cScan |
+| SYSTem:COMMunicate:I2C:TRANsfer? | Combined transfer to a 7-bit address: `<addr>,<hexWrite>,<nRead>`. Writes the hex bytes, then (if nRead>0) a repeated-START read; `""` write = pure read, nRead=0 = pure write. Returns the read bytes as hex. | SYST:COMM:I2C:TRAN? 0x48,"00",2 | SCPI_I2cTransfer |
+
 ## WiFi Commands
 
 > **Note:** Commands marked **Requires WiFi powered** return `SCPI_ERROR_EXECUTION_ERROR` when WiFi is disabled (STANDBY mode). Configuration SET commands and queries for settings (SSID?, NETType?, SECurity?) work in any power state. In STA mode with DHCP, `ADDRess?`, `MASK?`, and `GATEway?` return DHCP-assigned values; use the `CONFigure:` variants to read user-configured values.
