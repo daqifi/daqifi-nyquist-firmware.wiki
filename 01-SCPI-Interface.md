@@ -245,13 +245,13 @@ Programmable reference-clock outputs (#668, epic #664) using the PIC's three PPS
 - **REFCLKO3** → DIO 3 / 12
 - DIO 0/1/8/9/10/11/13 are **not** clock-capable (use PWM there).
 
-Source is **POSC (24 MHz)** — SYSCLK/SPLL are illegal reference sources (erratum #1, DS80000663) and are never offered. The 15-bit RODIV + 9-bit fractional ROTRIM divider gives `Fout = Fsrc / (2 × (RODIV + ROTRIM/512))`, or Fsrc passthrough at RODIV=0. **Achievable set:** 24 MHz (passthrough) and ~366 Hz … 12 MHz; the (12 MHz, 24 MHz) span is unreachable (smallest non-passthrough divisor is /2) and requests there clamp to 12 MHz. `CONFig` **always replies the achieved Hz** (quantized by the divider) so the client can decide. Output swings at the +5V_D buffer rail (needs `SYST:POWer:STATe 1`). Enabling a clock claims its DIO pin through the ownership registry — `DIO:PORt`/PWM on a claimed pin is rejected and names **Clock** (retrieve via `SYST:LOG?`). Reconfiguring a unit while it is enabled is rejected — disable first.
+Source is **POSC (24 MHz)** — SYSCLK/SPLL are illegal reference sources (erratum #1, DS80000663) and are never offered. The 15-bit RODIV + 9-bit fractional ROTRIM divider gives `Fout = Fsrc / (2 × (RODIV + ROTRIM/512))`, or Fsrc passthrough at RODIV=0. **Achievable set:** 24 MHz (passthrough) and ~366 Hz … 12 MHz; the (12 MHz, 24 MHz) span is unreachable (smallest non-passthrough divisor is /2) and requests there clamp to 12 MHz. The divider quantizes, so read the **achieved (quantized) Hz** back with `DIO:CLOCk?` after enabling. Output swings at the +5V_D buffer rail (needs `SYST:POWer:STATe 1`). Enabling a clock claims its DIO pin through the ownership registry — `DIO:PORt`/PWM on a claimed pin is rejected and names **Clock** (retrieve via `SYST:LOG?`). Reconfiguring a unit while it is enabled is rejected — disable first.
 
 | Command | Description | Example | Callback |
 | -- | -- | -- | -- |
-| DIO:CLOCk:CONFig | Configure a REFCLKO output on a clock-capable DIO: `<dio>,<hz>`. Picks the pin's unit, computes RODIV/ROTRIM, and **returns the achieved Hz**. Does not touch hardware until ENAble. Rejects non-clock pins and out-of-range Hz (366 … 24 000 000), and rejects reconfiguring a unit that is currently enabled. | DIO:CLOCk:CONFig 12,100000 | SCPI_DioClockConfig |
+| DIO:CLOCk:CONFig | Configure a REFCLKO output on a clock-capable DIO: `<dio>,<hz>`. Picks the pin's unit and computes RODIV/ROTRIM. Silent setter (does not touch hardware until ENAble; read the achieved Hz back with `DIO:CLOCk?` once enabled). Rejects non-clock pins and out-of-range Hz (366 … 24 000 000), and rejects reconfiguring a unit that is currently enabled. | DIO:CLOCk:CONFig 12,100000 | SCPI_DioClockConfig |
 | DIO:CLOCk:ENAble | Start/stop the clock: `<dio>,<0\|1>`. `1` claims the pin, starts the reference (verifies it clocked), routes PPS, and drives the terminal buffer; `0` unroutes, stops, releases the pin. | DIO:CLOCk:ENAble 12,1 | SCPI_DioClockEnable |
-| DIO:CLOCk? | Achieved output frequency on a DIO in Hz (**0 = off**). | DIO:CLOCk? 12 | SCPI_DioClockGet |
+| DIO:CLOCk? | Achieved output frequency on a DIO in Hz while enabled (**0 = off**). | DIO:CLOCk? 12 | SCPI_DioClockGet |
 
 ## WiFi Commands
 
