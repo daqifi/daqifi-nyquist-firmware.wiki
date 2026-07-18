@@ -81,8 +81,9 @@ The firmware sets these bits in the QUES condition register to reflect streaming
 | 11  | 2048  | Encoder Fail | Encoder returned 0 bytes with data available |
 | 12  | 4096  | Transport Down | All configured transports unhealthy beyond the grace window; streaming auto-stopped (#397) |
 | 13  | 8192  | SPI Bus Fault | Shared SPI4 bus jam detected (#589) - set by the WiFi-init jam check; survives streaming-session clears; cleared by `SYSTem:STORage:SD:ENAble 1` after card removal/reseat |
+| 14  | 16384 | Analog Limit | An ADC hardware threshold alarm has tripped (#670) - a digital comparator armed via `CONFigure:ADC:THREshold` has latched. Reflects the comparator latch (not stored streaming state); survives streaming-session stop; cleared by `CONFigure:ADC:THREshold:CLEar` |
 
-QUES bits are set in real-time during streaming and cleared when streaming stops. The QUES CONDition register reflects current health; the QUES EVENt register latches transitions (clears on read).
+Most QUES bits are set in real-time during streaming and cleared when streaming stops. The QUES CONDition register reflects current health; the QUES EVENt register latches transitions (clears on read). Two bits are exceptions that persist across streaming sessions until explicitly cleared: SPI Bus Fault (bit 13) and Analog Limit (bit 14).
 
 ## System Commands
 | SCPI Command | Description | Example | Firmware Callback |
@@ -405,6 +406,18 @@ The suffix is applied on every WiFi init and reinit (including after `APPLY`), s
 | CONFigure:ADC:LOADFcal | Loads factory calibration values from NVM | CONFigure:ADC:LOADFcal | SCPI_ADCCalFLoad | 
 | CONFigure:ADC:USECal | Select factory (0) or user (1) calibration values | CONFigure:ADC:USECal 1 | SCPI_ADCUseCalSet | 
 | CONFigure:ADC:USECal? | Get calibration mode: factory (0) or user (1) | CONFigure:ADC:USECal? | SCPI_ADCUseCalGet |
+
+### ADC Hardware Threshold Alarms (#670)
+
+Hardware analog threshold alarms use the PIC32MZ ADCHS digital comparators to watch an ADC channel against raw-code limits and latch a trip in hardware — no host polling, no streaming samples consumed. Up to 6 alarms (one per comparator unit). Supported on MC12b (NQ1/NQ2) channels whose ADC input is AN < 32; channels on AN ≥ 32 are rejected with a clear message. The trip counter and latch persist past `SYSTem:STReam:STOP` and are cleared by `CONFigure:ADC:THREshold:CLEar`. A latched alarm also sets QUES condition bit 14 (Analog Limit). Threshold changes are rejected while streaming (the session config is frozen at start).
+
+Modes (raw 12-bit codes 0–4095): `0`=off, `1`=below (fires when DATA < lo), `2`=above (fires when DATA ≥ hi), `3`=inside window (lo ≤ DATA < hi), `4`=outside window (DATA < lo OR DATA ≥ hi). Below uses only `lo` and above only `hi`, so the unused bound is ignored; only the window modes require lo ≤ hi.
+
+| SCPI Command | Description | Example | Firmware Callback |
+| -- | -- | -- | -- |
+| CONFigure:ADC:THREshold | Arm/disarm a threshold alarm: channel,mode(0–4),lo,hi (raw codes). Mode 0 disarms. | CONFigure:ADC:THREshold 1,2,0,2048 | SCPI_ADCThresholdSet |
+| CONFigure:ADC:THREshold? | Query a channel's alarm: returns mode,lo,hi,tripCount,latched (all 0 if none) | CONFigure:ADC:THREshold? 1 | SCPI_ADCThresholdGet |
+| CONFigure:ADC:THREshold:CLEar | Clear latch + trip counter. Optional channel arg; no arg = all channels | CONFigure:ADC:THREshold:CLEar | SCPI_ADCThresholdClear |
 
 ## Capabilities Discovery
 | SCPI Command | Description | Example | Firmware Callback |
