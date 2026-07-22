@@ -137,6 +137,17 @@ Most QUES bits are set in real-time during streaming and cleared when streaming 
 | DIO:PORt:ENAble | Enables Digital Port. This command should be used everytime a new DIO needs to be used, before using commands like DIO:PORt:DIRection, and DIO:PORt:STATe. The parameter passed should be '1' to Enable the DIO port. | DIO:PORt:ENAble 1 | SCPI_GPIOEnableSet |
 | DIO:PORt:ENAble? | Gets Digital Port Enabled State. | DIO:PORt:ENAble? | SCPI_GPIOEnableGet |
 
+### DIO Input-Capture Measurements
+
+Hardware frequency / period / pulse-width / duty measurement on a DIO input, via the PIC32 Input Capture peripheral (issue #666). The parameter is the DIO channel number (0–15); the channel must be an input-capture-reachable pin (a subset of the terminal pins — an unreachable pin is rejected with `-200 Execution error`). Errors go to the log, not the stream: on no/too-slow signal, FIFO overflow, or a non-measurable capture the command returns `-200 Execution error` and the reason is retrievable via `SYSTem:LOG?` (errors are never sent inline).
+
+| SCPI Command | Description | Example | Firmware Callback |
+| -- | -- | -- | -- |
+| DIO:MEASure:FREQuency? | Measures the input frequency in Hz. First parameter is the DIO number; optional second parameter is the gate/measurement window in ms (default 100). Returns the averaged frequency over the captured edges. | DIO:MEASure:FREQuency? 5,200 | SCPI_DioMeasFrequency |
+| DIO:MEASure:PERiod? | Measures the input period in microseconds. Parameter is the DIO number. | DIO:MEASure:PERiod? 5 | SCPI_DioMeasPeriod |
+| DIO:MEASure:PWIDth? | Measures the pulse width in microseconds. First parameter is the DIO number; optional second parameter is the polarity to measure (0 = low pulse, 1 = high pulse; default 1). | DIO:MEASure:PWIDth? 5,1 | SCPI_DioMeasPulseWidth |
+| DIO:MEASure:DUTY? | Measures the duty cycle in percent (high time / period × 100), averaged over complete cycles. Parameter is the DIO number. | DIO:MEASure:DUTY? 5 | SCPI_DioMeasDuty |
+
 ## DIO Debug Probe Commands
 
 Lightweight framework for toggling or pulsing DIO pins from anywhere in the streaming pipeline to enable logic-analyzer timing analysis. While a probe is assigned to a DIO channel, that channel is owned exclusively — normal `DIO:PORt:STATe` / `DIO:PORt:DIRection` / PWM commands on an owned channel are rejected with `-200 Execution error`. Clearing a probe restores the user-configured state automatically.
