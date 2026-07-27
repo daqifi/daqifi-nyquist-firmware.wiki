@@ -139,6 +139,12 @@ Describes the streaming-data subsystem (the protobuf / CSV / JSON sample stream 
     "per_tick_overhead": 6
   },
   "rate_validation": "error",
+  "timing": {
+    "timestamp_hz": 42000000,
+    "stream_timer_hz": 10500000,
+    "timestamp_ticks_per_sample": 9336,
+    "actual_rate_millihz": 4498714
+  },
   "buffer_ranges_bytes": {
     "usb":         { "min": 4096, "max": 65536, "default": 16384 },
     "wifi":        { "min": 1400, "max": 65536, "default": 14000 },
@@ -161,8 +167,30 @@ Describes the streaming-data subsystem (the protobuf / CSV / JSON sample stream 
 | `current_max_rate_hz` | uint | Live cap given the currently enabled channel set. `0` if nothing enabled (idle). Recompute by re-querying capabilities after changing the channel mask. |
 | `rate_model` | object | Closed-form formula and constants the client can use to predict the cap *without* round-tripping a live query for every UI scrub. See "rate_model" section below. |
 | `rate_validation` | string | `"error"` (since #524) — if the client requests above the cap, the firmware **rejects** the request with SCPI error `-222` plus a `LOG_E` detail line stating the achievable max; it never silently changes the rate. Pre-validate against `current_max_rate_hz`. |
+| `timing` | object | The streaming timebase — everything needed to interpret sample timestamps and to know the rate the hardware *actually* runs. Added in [#730](https://github.com/daqifi/daqifi-nyquist-firmware/issues/730). See "timing" below. |
 | `buffer_ranges_bytes` | object | Allowed [min, max, default] for each tunable buffer. Used by the `SYSTem:MEMory:*:BUFfer` knobs. |
 | `test_patterns[]` | uint array | Pattern IDs accepted by `SYSTem:STReam:TEST:PATtern`. `0` = real ADC data, `1`-`6` = synthetic patterns for regression testing. |
+
+### `timing`
+
+The streaming timebase. Present since [#730](https://github.com/daqifi/daqifi-nyquist-firmware/issues/730); the same four values are also emitted by `SYSTem:SYSInfoPB?` (protobuf fields 12, 70, 71, 72) for clients that prefer the PB route.
+
+| Field | Type | Notes |
+| -- | -- | -- |
+| `timestamp_hz` | uint | Frequency of the counter that sample timestamps are expressed in (PB `msg_time_stamp`, CSV column 0, JSON `"ts"`). NQ1 @252 MHz: 42,000,000. Also reported as PB `timestamp_freq` (field 12), the CSV header tick rate, and the JSON meta `tick_hz`. |
+| `stream_timer_hz` | uint | Frequency of the timer that generates the acquisition trigger. NQ1 @252 MHz: 10,500,000. Divide `timestamp_hz` by this for the prescale ratio (**4** — a *prescaler* ratio, so it is the same at 200 MHz and 252 MHz). |
+| `timestamp_ticks_per_sample` | uint | Exact number of timestamp ticks between consecutive samples at the currently configured rate. `0` until a rate is configured. This is the device's own value, not a client re-derivation — consecutive `msg_time_stamp` values differ by exactly this (or an integer multiple of it, when a sample was dropped). |
+| `actual_rate_millihz` | uint | The rate the hardware **actually** runs, in millihertz. `0` until a rate is configured. |
+
+**Why `actual_rate_millihz` exists.** The trigger period is an integer register, so achievable rates are quantized to `stream_timer_hz / N`. Requesting 4500 Hz gives `N = ceil(10.5e6/4500) = 2334` → **4498.714 Hz**, while `SYSTem:STReam:START` and the runtime config still report the *requested* 4500. That is ~286 ppm, or ~1 s/hour for a client computing time from the requested rate. The gap widens with rate (bound: `error ≲ rate / stream_timer_hz`, so ~1400 ppm at 15 kHz), and it roughly tripled at the 252 MHz clock bump ([#487](https://github.com/daqifi/daqifi-nyquist-firmware/issues/487)) because PBCLK3 moved from ÷2 to ÷3 and the stream timer slowed from 12.5 to 10.5 MHz.
+
+**Client guidance.** Timestamps are ground truth; the requested rate is not.
+
+- To convert a sample to wall time, use its timestamp: `t = msg_time_stamp / timestamp_hz`. This is exact regardless of quantization.
+- Do **not** compute `t = sample_index / requested_rate` — that is the ~300 ppm error above.
+- If you need a nominal rate for display or for sizing buffers, use `actual_rate_millihz / 1000`, not the value you requested.
+- To predict the timestamp of tick *N* of a session: `base + N * timestamp_ticks_per_sample`. That is precisely how the firmware generates them since [#722](https://github.com/daqifi/daqifi-nyquist-firmware/pull/722).
+- Never hardcode 42 MHz or a ratio of 4 — read them. Both change with the clock configuration, and `stream_timer_hz` exists so you never have to assume one.
 
 ### `rate_model`
 
