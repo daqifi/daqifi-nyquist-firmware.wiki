@@ -173,11 +173,11 @@ Describes the streaming-data subsystem (the protobuf / CSV / JSON sample stream 
 
 ### `timing`
 
-The streaming timebase. Present since [#730](https://github.com/daqifi/daqifi-nyquist-firmware/issues/730); the same four values are also emitted by `SYSTem:SYSInfoPB?` (protobuf fields 12, 70, 71, 72) for clients that prefer the PB route.
+The streaming timebase. Present since [#730](https://github.com/daqifi/daqifi-nyquist-firmware/issues/730); the same four values are also emitted by `SYSTem:SYSInfoPB?` (protobuf fields 16, 70, 71, 72) for clients that prefer the PB route.
 
 | Field | Type | Notes |
 | -- | -- | -- |
-| `timestamp_hz` | uint | Frequency of the counter that sample timestamps are expressed in (PB `msg_time_stamp`, CSV column 0, JSON `"ts"`). NQ1 @252 MHz: 42,000,000. Also reported as PB `timestamp_freq` (field 12), the CSV header tick rate, and the JSON meta `tick_hz`. |
+| `timestamp_hz` | uint | Frequency of the counter that sample timestamps are expressed in (PB `msg_time_stamp`, CSV column 0, JSON `"ts"`). NQ1 @252 MHz: 42,000,000. Also reported as PB `timestamp_freq` (field 16), the CSV header tick rate, and the JSON meta `tick_hz`. |
 | `stream_timer_hz` | uint | Frequency of the timer that generates the acquisition trigger. NQ1 @252 MHz: 10,500,000. Divide `timestamp_hz` by this for the prescale ratio (**4** — a *prescaler* ratio, so it is the same at 200 MHz and 252 MHz). |
 | `timestamp_ticks_per_sample` | uint | Exact number of timestamp ticks between consecutive samples at the currently configured rate. `0` until a rate is configured. This is the device's own value, not a client re-derivation — consecutive `msg_time_stamp` values differ by exactly this (or an integer multiple of it, when a sample was dropped). |
 | `actual_rate_millihz` | uint | The rate the hardware **actually** runs, in millihertz. `0` until a rate is configured. |
