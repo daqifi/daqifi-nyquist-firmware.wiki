@@ -64,9 +64,33 @@ The firmware sets these bits in the OPER condition register to reflect real-time
 | Bit | Value | Name | Description |
 |-----|-------|------|-------------|
 | 4   | 16    | Measuring | Streaming/measuring is active |
-| 10  | 1024  | SD Logging | SD card logging is active |
+| 10  | 1024  | SD Logging | SD card logging is active **right now** — see below |
 
-Bits are set on `STR:START` and cleared on `STR:STOP`.
+Bit 4 (Measuring) is set on `STR:START` and cleared on `STR:STOP`.
+
+**Bit 10 (SD Logging) is recomputed from live SD state on every OPER query
+(#691).** It previously followed the same start/stop pattern as bit 4, which
+meant it kept reporting "SD logging active" after logging had *stopped
+mid-session* — the #689 directory-file cap firing on a rotation, a disk-full,
+or an filesystem write error all stop SD logging without ending the streaming
+session. A client polling the status registers saw a healthy SD archive that
+was no longer being written.
+
+Two consequences for clients:
+
+* **Poll `STATus:OPERation:CONDition?`, not the event register.** libscpi
+  latches only *positive* transitions into the OPER event register when no
+  transition filters are configured, and the OPER group declares none — so an
+  SD-logging **stop** (1 -> 0) never appears in `STATus:OPERation?` or
+  `STATus:OPERation:EVENt?`. The CONDition register does reflect it.
+* The bit is scoped to an active streaming session. A standalone
+  `SYSTem:STORage:SD:BENCHmark` run *outside* a stream does not set it. A
+  benchmark run *concurrently* with a stream is not excluded — that window is
+  outside supported use (see the quiescence guidance).
+
+A mid-session stop is also now counted in `SdDroppedBytes`
+(`SYSTem:STReam:STATS?`), which previously stayed at 0 for the USB+SD
+override configuration.
 
 ### QUEStionable Condition Register Bits
 
