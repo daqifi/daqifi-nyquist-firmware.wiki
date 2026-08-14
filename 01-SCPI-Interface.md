@@ -65,6 +65,7 @@ The firmware sets these bits in the OPER condition register to reflect real-time
 |-----|-------|------|-------------|
 | 4   | 16    | Measuring | Streaming/measuring is active |
 | 10  | 1024  | SD Logging | SD card logging is active **right now** — see below |
+| 11  | 2048  | SD Finalising | The previous `STR:STOP` left the SD manager still closing — see below |
 
 Bit 4 (Measuring) is set on `STR:START` and cleared on `STR:STOP`.
 
@@ -108,6 +109,48 @@ The firmware sets these bits in the QUES condition register to reflect streaming
 | 14  | 16384 | Analog Limit | An ADC hardware threshold alarm has tripped (#670) - a digital comparator armed via `CONFigure:ADC:THREshold` has latched. Reflects the comparator latch (not stored streaming state); survives streaming-session stop; cleared by `CONFigure:ADC:THREshold:CLEar` |
 
 Most QUES bits are set in real-time during streaming and cleared when streaming stops. The QUES CONDition register reflects current health; the QUES EVENt register latches transitions (clears on read). Two bits are exceptions that persist across streaming sessions until explicitly cleared: SPI Bus Fault (bit 13) and Analog Limit (bit 14).
+
+
+### Bit 11 (SD Finalising) — poll this after stopping a long SD session
+
+`SYST:STR:STOP` gives the SD manager a bounded **5 s** to drain its buffer,
+close the file and go idle. After a long split session that is not always
+enough. When it expires:
+
+* `STR:STOP` **still reports success** — the *stream* did stop, so failing the
+  command would report the wrong thing.
+* **Bit 11 is set**, and stays set until the SD manager actually reaches idle.
+* Every SD command in the meantime is refused with `-200` / "SD card busy".
+
+Before [#783](https://github.com/daqifi/daqifi-nyquist-firmware/issues/783)
+this condition was invisible: the expiry was logged and the error surfaced on
+whatever unrelated SD command came next, which reads as "the card broke"
+rather than "the previous stop is still finishing". A client had no signal to
+wait on and no way to tell the two apart.
+
+**How to use it.** After stopping a session that wrote a lot of files, poll
+`STAT:OPER:COND?` and treat bit 11 as "wait, do not retry yet":
+
+```
+SYST:STR:STOP
+STAT:OPER:COND?        -> 2048   (bit 11 set: still finalising)
+...wait...
+STAT:OPER:COND?        -> 0      (clear: SD commands will now succeed)
+SYST:STOR:SD:LISt?     -> ...
+```
+
+The bit is cleared by the same per-query sync that maintains bit 10, so it
+drops by itself the moment the manager reaches idle — no command is needed to
+acknowledge it.
+
+**Why the wait was not simply made longer.** Bench-measured 2026-08-14: after
+a 195 s torture-rotation fill the drain refused every SD command for over
+**100 s** before recovering. A bounded wait long enough to cover that would
+block the SCPI task for minutes, which is worse than the condition it hides.
+
+**If bit 11 never clears**, the SD manager has not recovered at all — that is
+[#782](https://github.com/daqifi/daqifi-nyquist-firmware/issues/782), a
+separate defect, and only `SYST:REBoot` clears it.
 
 ## System Commands
 | SCPI Command | Description | Example | Firmware Callback |
