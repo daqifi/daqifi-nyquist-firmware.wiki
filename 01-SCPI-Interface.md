@@ -114,7 +114,9 @@ Most QUES bits are set in real-time during streaming and cleared when streaming 
 ### Bit 11 (SD Finalising) — poll this after stopping a long SD session
 
 `SYST:STR:STOP` gives the SD manager a bounded **5 s** to drain its buffer,
-close the file and go idle. After a long split session that is not always
+close the file and go idle. The bit is set only when that wait expires **and**
+the close is genuinely still in flight — a drain that lands in the final
+moments of the wait is not reported as a timeout. After a long split session that is not always
 enough. When it expires:
 
 * `STR:STOP` **still reports success** — the *stream* did stop, so failing the
@@ -139,13 +141,26 @@ STAT:OPER:COND?        -> 0      (clear: SD commands will now succeed)
 SYST:STOR:SD:LISt?     -> ...
 ```
 
-The bit is cleared by the same per-query sync that maintains bit 10, so it
-drops by itself the moment the manager reaches idle — no command is needed to
-acknowledge it.
+The bit clears by itself — no command is needed to acknowledge it. It is
+cleared in three places, all of which mean *the finalise is done*:
+
+* the per-query sync that maintains bit 10, when the SD manager reaches idle
+  (this is the one that makes polling work: the bit drops the moment the drain
+  completes, without the client doing anything);
+* a later `STR:STOP` whose drain completed inside the bounded wait;
+* **`STR:START`** — a successful start proves the previous finalise completed,
+  because the buffer re-partition it performs aborts the start unless the SD
+  manager has reached idle first.
+
+That last one matters to a client that did **not** poll during the drain: were
+it absent, the bit would still be set when the next session began, and would
+stay set for that session's whole duration (the manager is never idle while
+logging), reporting a finalise that had long since finished.
 
 **Why the wait was not simply made longer.** Bench-measured 2026-08-14: after
 a 195 s torture-rotation fill the drain refused every SD command for over
-**100 s** before recovering. A bounded wait long enough to cover that would
+**100 s** before recovering; a later run on the same workload was still
+finalising at **300 s** and completed on its own shortly after. A bounded wait long enough to cover that would
 block the SCPI task for minutes, which is worse than the condition it hides.
 
 **If bit 11 never clears**, the SD manager has not recovered at all — that is
