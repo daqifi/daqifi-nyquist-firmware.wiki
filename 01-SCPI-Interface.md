@@ -158,14 +158,28 @@ stay set for that session's whole duration (the manager is never idle while
 logging), reporting a finalise that had long since finished.
 
 **Why the wait was not simply made longer.** Bench-measured 2026-08-14: after
-a 195 s torture-rotation fill the drain refused every SD command for over
-**100 s** before recovering; a later run on the same workload was still
-finalising at **300 s** and completed on its own shortly after. A bounded wait long enough to cover that would
-block the SCPI task for minutes, which is worse than the condition it hides.
+a torture-rotation fill the manager stayed busy well past any wait that could
+reasonably be put inside a SCPI command — bit 11 was still set after **20
+minutes** of polling. A bounded wait long enough to cover that would block the
+SCPI task for minutes, which is far worse than the condition it hides.
 
-**If bit 11 never clears**, the SD manager has not recovered at all — that is
-[#782](https://github.com/daqifi/daqifi-nyquist-firmware/issues/782), a
-separate defect, and only `SYST:REBoot` clears it.
+**If bit 11 never clears**, the SD manager has not returned to idle at all —
+that is [#782](https://github.com/daqifi/daqifi-nyquist-firmware/issues/782), a
+separate defect. Measured recovery for that state:
+
+| action | result |
+|---|---|
+| wait (20 min of polling, no commands) | still set — it does **not** self-heal |
+| `SYST:STOR:SD:ENAble 0` → settle → `ENAble 1` | **clears in ~8 s** |
+| `SYST:REBoot` | clears |
+
+So a client that finds bit 11 stuck should try re-enabling the SD card before
+resorting to a reboot.
+
+> Two earlier revisions of this page said the manager "completed on its own"
+> after 100–300 s, and that only a reboot recovered it. Both were wrong: the
+> apparent self-recovery was a test harness sending `SYST:STReam:STOP`, which
+> the stop path itself uses to clear bit 11.
 
 ## System Commands
 | SCPI Command | Description | Example | Firmware Callback |
