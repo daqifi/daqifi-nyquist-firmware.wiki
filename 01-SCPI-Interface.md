@@ -214,6 +214,46 @@ resorting to a reboot.
 | SYSTem:POWer:AUTO:EXTernal | Set auto-external power behavior | SYSTem:POWer:AUTO:EXTernal 1 | SCPI_SetAutoExtPower |
 | SYSTem:POWer:AUTO:EXTernal? | Query auto-external power setting | SYSTem:POWer:AUTO:EXTernal? | SCPI_GetAutoExtPower |
 
+
+### SD commands during a WiFi stream — `SUSPENDED` ([#589](https://github.com/daqifi/daqifi-nyquist-firmware/issues/589))
+
+**SD is unavailable while the device streams over WiFi.** SPI4 is shared
+between the SD card and the WINC WiFi module, so for the duration of a WiFi
+streaming session the SD task is parked: it stops servicing the SD driver and
+the card's state machine entirely.
+
+Every SD command in that window is refused with `-200`. This is a **gate, not
+a fault** — nothing is wrong with the card, and nothing needs resetting.
+
+```
+SYST:STR:INTerface 1
+SYST:STReam:START 1000
+SYST:DIAG:SPIBus?      -> "CLEAR,SUSPENDED"    <- why your SD command failed
+SYST:STOR:SD:LISt?     -> -200                 <- refused immediately (~20 ms)
+SYST:LOG?              -> SD:LISt - SD suspended: WiFi streaming owns SPI4;
+                          stop streaming (SYST:STReam:STOP) before SD operations
+SYST:STReam:STOP
+SYST:DIAG:SPIBus?      -> "CLEAR"
+SYST:STOR:SD:LISt?     -> ...                  <- works again, no re-enable
+```
+
+**How a client should handle it.** Check `SYST:DIAG:SPIBus?` for `SUSPENDED`
+before reporting an SD failure to the user, or simply stop the stream before
+issuing SD commands. Do **not** retry in a loop and do **not** re-enable or
+remount the card — the state clears by itself the moment streaming stops.
+
+`SYST:STOR:SD:ENAble` is deliberately **not** refused while suspended: it is
+the manual escape hatch, and it also clears a `QUARANTINED` state.
+
+**Before the fix**, each of these commands instead armed an operation that
+nothing would ever advance, so it waited out the full internal timeout —
+**10.38 s measured** for `SD:SPACe?` — and then returned `-200` with a hint
+blaming *"directory too large (#689: clear the card)"*, which was wrong and
+reproduced on a freshly formatted card. Worse, the first such command left the
+state machine parked, so every later one failed instantly while reporting a
+state that looked wedged. If you are on older firmware and see that pattern,
+this is what it was.
+
 ### BQ24297 Battery Charger Diagnostics
 | SCPI Command | Description | Example | Firmware Callback |
 | -- | -- | -- | -- |
@@ -981,7 +1021,7 @@ The SD card and WiFi module share SPI4. These queries diagnose bus-level faults 
 
 | Command | Response | Description |
 |---------|----------|-------------|
-| `SYSTem:DIAGnostic:SPIBus?` | `CLEAR\|JAMMED\|BUSY\|INDETERMINATE[,QUARANTINED]` | Passive + active bus probe: pull-up sampling of MISO with both chip-selects deasserted, then clocked probes (bare 0xFF and an unselected SD CMD0 frame). `QUARANTINED` = the SD subsystem is suspended after a confirmed jam. |
+| `SYSTem:DIAGnostic:SPIBus?` | `CLEAR\|JAMMED\|BUSY\|INDETERMINATE[,QUARANTINED][,SUSPENDED]` | Passive + active bus probe: pull-up sampling of MISO with both chip-selects deasserted, then clocked probes (bare 0xFF and an unselected SD CMD0 frame). `QUARANTINED` = the SD subsystem is suspended after a confirmed jam (clear it with `SYST:STOR:SD:ENAble 1`). `SUSPENDED` (#589) = the SD task is parked because WiFi streaming, a WiFi firmware update, or the quarantine owns SPI4; **every SD command is refused with `-200` until the owner releases the bus**, and `SYST:LOG?` names the reason. It clears by itself on `SYST:STReam:STOP` — no re-enable or remount needed. |
 | `SYSTem:DIAGnostic:SPIBus:CROSScs?` | `CLEAR\|RESPONSE\|BUSY\|INDETERMINATE` | Clock burst with the WiFi module's CS manually asserted - detects a card that reacts to the co-tenant's chip select. Run only while WiFi is already failing. |
 | `SYSTem:DIAGnostic:SPIBus:MISOFight?` | mismatch count (0-64), `4294967295` = bus busy | Drives MISO as a GPIO through 0/1 patterns and counts read-back fights - detects a device clamping an actively-driven net. |
 | `SYSTem:DIAGnostic:SPIBus:STATs?` | `RejStale=N,RejExclusive=N,RejLock=N,RejQueueFull=N` | Cumulative DRV_SPI transfer-rejection counters by class since boot - quantifies bus contention/arbitration health. |
