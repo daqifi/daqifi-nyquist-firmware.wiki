@@ -35,6 +35,7 @@ PC-side iperf2.log) — never poll the device under test.
 | *SRE | Set service request enable register | *SRE 255 | SCPI_CoreSre |
 | *SRE? | Get service request enable register | *SRE? | SCPI_CoreSreQ |
 | *STB? | Get status byte register. Bit 2 = error queue not empty, bit 7 = operation status | *STB? | SCPI_CoreStbQ |
+| *RST | Reset the device. On v3.4.6+ this also drives the WINC reset GPIO (`wifi_manager_Deinit()` runs before `RCON_SoftwareReset`), so the WiFi chip and the PIC32 reset together — earlier firmware left the WINC running with stale state across `*RST`. | *RST | SCPI_Reset |
 | *TST? | Run self-test (returns 0 = pass) | *TST? | SCPI_CoreTstQ |
 | *WAI | Wait for all pending operations to complete | *WAI | SCPI_CoreWai |
 
@@ -195,7 +196,8 @@ resorting to a reboot.
 | SYSTem:LOG:LEVel? | Query runtime log level. With module name returns integer level; without parameter dumps all modules with levels and ceilings. | SYST:LOG:LEV? STREAM / SYST:LOG:LEV? | SCPI_SysLogLevelGet |
 | SYSTem:LOG:LEVel:ALL | Set all modules to the same runtime log level. Each module still clamped to its compile-time ceiling. | SYST:LOG:LEV:ALL 3 | SCPI_SysLogLevelAllSet |
 | SYSTem:LOG:CMDHistory? | Get recent SCPI command history | SYSTem:LOG:CMDHistory? | SCPI_SysLogCmdHistory |
-| SYSTem:ECHO | Set echo for use with terminal/human readable. Default = 1. | SYSTem:ECHO -1 turns off all echoed characters. SYSTem:ECHO 0 turns off echo but leaves DAQiFi> prompt. SYSTem:ECHO 1 turns on echo.  | SCPI_SetEcho | | SYSTem:ECHO? | Get echo status | SYSTem:ECHO? | SCPI_GetEcho |
+| SYSTem:ECHO | Set echo for use with terminal/human readable. Default = 1. | SYSTem:ECHO -1 turns off all echoed characters. SYSTem:ECHO 0 turns off echo but leaves DAQiFi> prompt. SYSTem:ECHO 1 turns on echo. | SCPI_SetEcho |
+| SYSTem:ECHO? | Get echo status | SYSTem:ECHO? | SCPI_GetEcho |
 | SYSTem:FORceBoot | Force device to enter bootloader mode for firmware updates | SYSTem:FORceBoot | SCPI_ForceBootloader |
 | SYSTem:SERialNUMber? | Get device serial number in SCPI hex format (#H prefix followed by 16 hex digits) | SYSTem:SERialNUMber? | SCPI_GetSerialNumber |
 | SYSTem:USB:TRANSparent:MODE | Set USB transparent mode for WiFi radio firmware updates (0=SCPI mode, 1=transparent mode). Legacy alias: `SYSTem:USB:SetTransparentMode` (added canonical form in [#324](https://github.com/daqifi/daqifi-nyquist-firmware/pull/324) — both spellings dispatch to the same callback). | SYSTem:USB:TRANSparent:MODE 0 | SCPI_UsbSetTransparentMode |
@@ -599,7 +601,9 @@ The suffix is applied on every WiFi init and reinit (including after `APPLY`), s
 ## ADC Commands
 | SCPI Command | Description | Example | Firmware Callback |
 | -- | -- | -- | -- |
-| MEASure:VOLTage:DC? | Measure DC voltage on specified channel | MEASure:VOLTage:DC? 0 | SCPI_ADCVoltageGet | 
+| MEASure:VOLTage:DC? | Measure DC voltage on specified channel | MEASure:VOLTage:DC? 0 | SCPI_ADCVoltageGet |
+| CONFigure:ADC:OBDiag | Enable (`1`) or disable (`0`) on-board diagnostic monitoring channels (supply rails, temperature). Monitoring rides the **same shared MODULE7 scan** as the Type 2 user channels, so enabling it lengthens the scan and **lowers the enforced streaming cap** — visible in `CONF:CAP:JSON?`. Rejected while streaming (#116/#541): the session was admitted under a cap computed from its scan list, which this would invalidate. | CONFigure:ADC:OBDiag 1 | SCPI_ADCOnboardDiagSet |
+| CONFigure:ADC:OBDiag? | Query whether on-board diagnostic monitoring is enabled (`0`/`1`). | CONFigure:ADC:OBDiag? | SCPI_ADCOnboardDiagGet | 
 | ENAble:VOLTage:DC | Enable/disable ADC channels for voltage measurement | Enable Ch0: ENAble:VOLTage:DC 0,1<br>Enable Ch1: ENAble:VOLTage:DC 1,1<br>Enable all: ENAble:VOLTage:DC 65535 | SCPI_ADCChanEnableSet | 
 | ENAble:VOLTage:DC? | Get channel enable status | ENAble:VOLTage:DC? 0 | SCPI_ADCChanEnableGet | 
 | SOURce:VOLTage:LEVel | Set output voltage level (not implemented) | SOURce:VOLTage:LEVel 5.0 | SCPI_NotImplemented | 
@@ -833,6 +837,7 @@ SYSTem:STReam:TEST:PATtern?            # Query current pattern
 | -- | -- | -- | -- |
 | SYSTem:STReam:BENCHmark \<0\|1\|2\> | Set benchmark mode. **0=OFF (normal)**: production mode with frequency cap and real ADC. **1=NOCAP**: bypasses frequency cap; real ADC still runs (measures end-to-end including ADC). **2=PIPELINE**: bypasses frequency cap AND skips ADC entirely (encoder operates on synthetic data only — requires a non-zero `STR:TEST:PATtern`, otherwise the streaming task rejects mode 2). Use 1 to characterize realistic ceilings, 2 to isolate encoder + transport from ADC cost. | SYST:STR:BENCH 1 | SCPI_SetBenchmarkMode |
 | SYSTem:STReam:BENCHmark? | Query benchmark mode (0=normal, 1=nocap, 2=pipeline) | SYST:STR:BENCH? | SCPI_GetBenchmarkMode |
+| BENCHmark? | **NOT IMPLEMENTED.** A bare, namespace-less `BENCHmark?` is registered against the placeholder callback, so it is accepted and does nothing rather than returning `-113`. It is **not** a shorthand for `SYSTem:STReam:BENCHmark?` above — use the full form. | BENCHmark? | SCPI_NotImplemented |
 | SYSTem:STReam:THRoughput \<freq\>,\<duration_sec\> | Self-contained benchmark: enables benchmark mode + test pattern 2, streams for duration, stops, returns all stats. Blocks SCPI during execution. | SYST:STR:THR 5000,10 | SCPI_RunThroughputBench |
 
 **Benchmark Mode Usage:**
