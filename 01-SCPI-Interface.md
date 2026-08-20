@@ -199,7 +199,13 @@ resorting to a reboot.
 | SYSTem:FORceBoot | Force device to enter bootloader mode for firmware updates | SYSTem:FORceBoot | SCPI_ForceBootloader |
 | SYSTem:SERialNUMber? | Get device serial number in SCPI hex format (#H prefix followed by 16 hex digits) | SYSTem:SERialNUMber? | SCPI_GetSerialNumber |
 | SYSTem:USB:TRANSparent:MODE | Set USB transparent mode for WiFi radio firmware updates (0=SCPI mode, 1=transparent mode). Legacy alias: `SYSTem:USB:SetTransparentMode` (added canonical form in [#324](https://github.com/daqifi/daqifi-nyquist-firmware/pull/324) — both spellings dispatch to the same callback). | SYSTem:USB:TRANSparent:MODE 0 | SCPI_UsbSetTransparentMode |
-| SYSTem:COMMunication:TCPIP:CONTROL? | (not implemented) | - | SCPI_NotImplemented |
+| SYSTem:COMMunication:TCPIP:CONTROL? | **NOT IMPLEMENTED — returns `-113 Undefined header`.** Not implemented. (Original description: (not implemented)) | - | SCPI_NotImplemented |
+| SYSTem:DEVice:NAME | Set the friendly device name (up to 31 characters). Control characters, non-ASCII, `"` and `\` are rejected with `-224` — an unescaped name would otherwise emit malformed JSON in the info message. Runtime only until saved. | SYSTem:DEVice:NAME "Bench Nq1" | SCPI_SetDeviceName |
+| SYSTem:DEVice:NAME? | Get the current friendly device name. | SYSTem:DEVice:NAME? | SCPI_GetDeviceName |
+| SYSTem:DEVice:NAME:SAVE | Persist the current friendly name to NVM so it survives reboot. Other top-level settings are preserved. | SYSTem:DEVice:NAME:SAVE | SCPI_SaveDeviceName |
+| SYSTem:DEVice:NAME:LOAD | Reload the friendly name from NVM, discarding an unsaved runtime change. | SYSTem:DEVice:NAME:LOAD | SCPI_LoadDeviceName |
+| SYSTem:DIAGnostic:ADC? | Dump the enabled on-board monitoring rails with their last-known ADC values. Diagnostic aid for the OBDiag monitoring channels; the dead temperature sensor (AN44, silicon erratum 18) is never scanned and is skipped, so the rail set is deterministic across variants. | SYSTem:DIAGnostic:ADC? | SCPI_DiagADCGet |
+| SYSTem:WINC:GATE? | Dump the WINC idle-gate debug state as `Status=`, `StatusValue=`, `StreamingNonWifi=`, `TcpClient=`, `ComputedDelayMs=`. Diagnostic for how the WiFi driver's idle pacing is currently being computed. | SYSTem:WINC:GATE? | SCPI_WincGateQ |
 
 ## Power Commands
 | SCPI Command | Description | Example | Firmware Callback |
@@ -208,11 +214,15 @@ resorting to a reboot.
 | SYSTem:BAT:LEVel? | Get battery charge level percentage (0-100). Returns -1 when device is in STANDBY mode (battery monitoring inactive) | SYSTem:BAT:LEVel? | SCPI_BatteryLevelGet |
 | SYSTem:POWer:STATe? | Get power state. Returns binary values:<br>• **0** = STANDBY (device in low-power mode)<br>&nbsp;&nbsp;- On USB power: MCU remains on, 3.3V rail enabled<br>&nbsp;&nbsp;- On battery power: MCU powers off to save battery<br>• **1** = POWERED (device fully operational)<br>&nbsp;&nbsp;- Maps to internal states POWERED_UP or POWERED_UP_EXT_DOWN<br>&nbsp;&nbsp;- All systems operational, ADC readings valid<br><br>Device automatically manages 3.3V rail to prevent power loss on USB disconnect | SYSTem:POWer:STATe? | SCPI_GetPowerState |
 | SYSTem:POWer:STATe | Set power state:<br>• **0** = STANDBY (low-power mode)<br>• **1** = POWERED (fully operational) | SYSTem:POWer:STATe 1 | SCPI_SetPowerState |
-| SYSTem:POWer:OTG? | Get OTG boost mode status (0=off, 1=on) | SYSTem:POWer:OTG? | SCPI_GetOTGMode |
-| SYSTem:POWer:OTG | Set OTG boost mode:<br>• **0** = Disable OTG<br>• **1** = Enable battery boost operation<br><br>**Notes:**<br>• OTG provides 5V output from battery<br>• Cannot be enabled while USB is connected<br>• Disable when no longer needed to save battery | SYSTem:POWer:OTG 1 | SCPI_SetOTGMode |
+| SYSTem:POWer:OTG? | **NOT IMPLEMENTED — returns `-113 Undefined header`.** OTG is managed automatically by the power system; see the setter row. (Original description: Get OTG boost mode status (0=off, 1=on)) | SYSTem:POWer:OTG? | SCPI_GetOTGMode |
+| SYSTem:POWer:OTG | **NOT IMPLEMENTED — returns `-113 Undefined header`.** OTG is managed automatically by the power system — always disabled when external power is present, and board-configuration controlled on battery — so manual control is deliberately not exposed. (Original description: Set OTG boost mode:<br>• **0** = Disable OTG<br>• **1** = Enable battery boost operation<br><br>**Notes:**<br>• OTG provides 5V output from battery<br>• Cannot be enabled while USB is connected<br>• Disable when no longer needed to save battery) | SYSTem:POWer:OTG 1 | SCPI_SetOTGMode |
 | SYSTem:FORce5V5POWer:STATe | Force enable/disable external 5V supply (overrides automatic control) | SYSTem:FORce5V5POWer:STATe 1 | SCPI_Force5v5PowerStateSet |
 | SYSTem:POWer:AUTO:EXTernal | Set auto-external power behavior | SYSTem:POWer:AUTO:EXTernal 1 | SCPI_SetAutoExtPower |
 | SYSTem:POWer:AUTO:EXTernal? | Query auto-external power setting | SYSTem:POWer:AUTO:EXTernal? | SCPI_GetAutoExtPower |
+| SYSTem:POWer:AUTOOn | Enable (`1`) or disable (`0`) automatic promotion to the powered-up state when USB is plugged in. Setting `1` also re-arms the per-session latch, so toggling `0`→`1` with USB **already** connected promotes on the next power task pass rather than waiting for the next VBUS rising edge. | SYSTem:POWer:AUTOOn 1 | SCPI_SetAutoPowerOnUsb |
+| SYSTem:POWer:AUTOOn? | Query whether auto power-on-USB is enabled (`0`/`1`). | SYSTem:POWer:AUTOOn? | SCPI_GetAutoPowerOnUsb |
+| SYSTem:POWer:AUTOOn:SAVE | Persist the auto power-on-USB setting to NVM. | SYSTem:POWer:AUTOOn:SAVE | SCPI_SaveAutoPowerOnUsb |
+| SYSTem:POWer:AUTOOn:LOAD | Reload the auto power-on-USB setting from NVM. | SYSTem:POWer:AUTOOn:LOAD | SCPI_LoadAutoPowerOnUsb |
 
 
 ### SD commands during a WiFi stream — `SUSPENDED` ([#589](https://github.com/daqifi/daqifi-nyquist-firmware/issues/589))
@@ -284,6 +294,55 @@ Hardware frequency / period / pulse-width / duty measurement on a DIO input, via
 | DIO:MEASure:PWIDth? | Measures the pulse width in microseconds. First parameter is the DIO number; optional second parameter is the polarity to measure (0 = low pulse, 1 = high pulse; default 1). | DIO:MEASure:PWIDth? 5,1 | SCPI_DioMeasPulseWidth |
 | DIO:MEASure:DUTY? | Measures the duty cycle in percent (high time / period × 100), averaged over complete cycles. Parameter is the DIO number. | DIO:MEASure:DUTY? 5 | SCPI_DioMeasDuty |
 
+### DIO Edge Events (#667)
+
+Hardware-timestamped edge capture on a DIO input, via the PIC32 external-interrupt units INT1–INT4 (issue #667, epic #664). Each armed pin raises a priority-3 ISR per edge, which stamps the transition from the streaming timebase (TMR6) and pushes it into a shared 16-entry FIFO. Because the stamp comes from the same clock the ADC samples use, an edge and a sample correlate by construction.
+
+**TMR6 free-runs from boot**, so edge timestamps are valid and monotonic whether or not a stream is running — an idle edge simply has no samples to correlate against yet. The stamp is a 32-bit counter and **wraps**, so difference two stamps with unsigned arithmetic; the wrap period follows from the device-reported `timestamp_freq` (`SYSTem:SYSInfoPB?`).
+
+**Reachable pins.** One pin may be active per INT unit, so at most **4 pins** can be armed at once:
+
+| INT unit | reachable DIO |
+|---|---|
+| INT1 | 0, 11 |
+| INT2 | 3, 12 |
+| INT3 | 5, 7, 15 |
+| INT4 | 2, 4, 6, 14 |
+
+A pin outside this map, or a second pin on an already-used unit, is rejected with `-200 Execution error` (reason via `SYSTem:LOG?`). Arming and disarming are **rejected while streaming** — that would change PPS/ownership mid-session — but reads are always allowed.
+
+**Storm guard.** A pin producing more than 32 edges in a 1 ms window is **auto-muted** so an oscillating input cannot starve the CPU. A muted pin stays armed and reports its mode as a **negative** number (`-1`/`-2`/`-3`), which is how you distinguish "firmware muted this" from "the signal stopped" (mode > 0, count simply not advancing).
+
+**The FIFO is a window, not the record.** It holds only the 16 most recent edges and drops oldest on overflow; the per-pin `COUNt?` and the hardware totalizer are the lossless data. `NEXT?` reports a cumulative drop count so a gap is always visible rather than silent.
+
+| SCPI Command | Description | Example | Firmware Callback |
+| -- | -- | -- | -- |
+| DIO:EVENt:ENAble | Arm or disarm edge capture on a DIO channel. First parameter is the DIO number (0–15); second is the mode: `0`=off, `1`=rising, `2`=falling, `3`=both. Rejected while streaming, on an unreachable pin, or when the pin's INT unit is already in use. | DIO:EVENt:ENAble 3,1 | SCPI_DioEventEnable |
+| DIO:EVENt:ENAble? | Query the armed mode of a DIO channel. Returns `0` (off) or `1`/`2`/`3` (armed and live). A **negative** value (`-1`/`-2`/`-3`) means armed but auto-muted by the storm guard. | DIO:EVENt:ENAble? 3 | SCPI_DioEventEnableGet |
+| DIO:EVENt:COUNt? | Cumulative edge count for a DIO channel, as a 64-bit value. Lossless — unlike the FIFO, this never drops. Returns `0` for a pin that is not an event source. | DIO:EVENt:COUNt? 3 | SCPI_DioEventCount |
+| DIO:EVENt:NEXT? | Pop the oldest queued edge. Returns four values: `dio,timestamp,edge,dropped`. `edge` is the polarity of the captured transition; `dropped` is the cumulative count of FIFO drop-oldest losses, so a non-zero and growing value means you are not reading fast enough. When the FIFO is empty it returns `-1,0,0,<dropped>` — the `-1` is the empty sentinel, not a channel. | DIO:EVENt:NEXT? | SCPI_DioEventNext |
+
+### DIO Pulse Totalizers (#667)
+
+Hardware pulse counting on a DIO input using Timer8/Timer9 clocked directly from the pin (`TxCON.TCS=1`), so counting is done entirely in hardware and costs no CPU per pulse. The 16-bit hardware counter is extended in a rollover ISR to a 48-bit total, reported as a 64-bit value.
+
+Two totalizer units exist, so at most **2 pins** can count at once:
+
+| unit | reachable DIO |
+|---|---|
+| T8CK | 3, 12 |
+| T9CK | 0, 11 |
+
+As with edge events, arming and disarming are rejected while streaming; reads and `CLEar` are always allowed.
+
+| SCPI Command | Description | Example | Firmware Callback |
+| -- | -- | -- | -- |
+| DIO:COUNter:ENAble | Arm or disarm the hardware totalizer on a DIO channel. First parameter is the DIO number (0–15); second is `1` to enable, `0` to disable. Rejected on a pin that is not totalizer-reachable (use 0, 3, 11 or 12) and while streaming. | DIO:COUNter:ENAble 3,1 | SCPI_DioCounterEnable |
+| DIO:COUNter:ENAble? | Whether a totalizer is armed on this channel. Returns a boolean. | DIO:COUNter:ENAble? 3 | SCPI_DioCounterEnableGet |
+| DIO:COUNter? | Current accumulated pulse count for a DIO channel, as a 64-bit value. Returns `0` if no totalizer is armed on that pin. | DIO:COUNter? 3 | SCPI_DioCounterGet |
+| DIO:COUNter:CLEar | Reset the totalizer for a DIO channel to zero. Returns `-200 Execution error` if no totalizer is armed on that pin. | DIO:COUNter:CLEar 3 | SCPI_DioCounterClear |
+
+
 ## DIO Debug Probe Commands
 
 Lightweight framework for toggling or pulsing DIO pins from anywhere in the streaming pipeline to enable logic-analyzer timing analysis. While a probe is assigned to a DIO channel, that channel is owned exclusively — normal `DIO:PORt:STATe` / `DIO:PORt:DIRection` / PWM commands on an owned channel are rejected with `-200 Execution error`. Clearing a probe restores the user-configured state automatically.
@@ -314,14 +373,15 @@ Modes:
 
 | SCPI Command | Description | Example | Firmware Callback |
 | -- | -- | -- | -- |
-| SYSTem:DIOProbe:ASSign | Assign a standard probe (0–9) to a mode (OFF / TOGGLE / PULSE). Channel = probe id. Rejects if PWM is active on the target channel. | SYSTem:DIOProbe:ASSign 0,TOGGLE | SCPI_DioProbeAssign |
-| SYSTem:DIOProbe:ASSign? | Query a probe's current mode. Works for standard (0–9) and ad-hoc (10–15) probes. Returns `OFF`, `TOGGLE`, or `PULSE`. | SYSTem:DIOProbe:ASSign? 0 | SCPI_DioProbeAssignGet |
 | SYSTem:DIOProbe:CLEar | Release a standard probe, return the channel to normal DIO control. | SYSTem:DIOProbe:CLEar 0 | SCPI_DioProbeClear |
 | SYSTem:DIOProbe:CLEar:ALL | Release all 10 standard probes (ad-hoc probes are not affected). | SYSTem:DIOProbe:CLEar:ALL | SCPI_DioProbeClearAll |
 | SYSTem:DIOProbe:PIPELine | Set all 10 standard probes to the given mode in one call. Convenience for capturing the full pipeline. | SYSTem:DIOProbe:PIPELine TOGGLE | SCPI_DioProbePipeline |
 | SYSTem:DIOProbe:LIST? | Dump all 16 slots (10 standard + 6 ad-hoc) with channel, mode, and compile-time flag. | SYSTem:DIOProbe:LIST? | SCPI_DioProbeList |
+| SYSTem:DIOProbe:MODE | Assign a standard probe (0–9) to a mode (`OFF` / `TOGGLE` / `PULSE`). The probe id **is** the DIO channel for standard probes. Rejected with `-200` if the channel is already owned (for example by PWM). *(Renamed from the former `SYSTem:DIOProbe:ASSign`.)* | SYSTem:DIOProbe:MODE 0,TOGGLE | SCPI_DioProbeModeSet |
+| SYSTem:DIOProbe:MODE? | Query a probe's current mode. Works for standard (0–9) and ad-hoc (10–15) slots. Returns `OFF`, `TOGGLE`, or `PULSE`. *(Renamed from `SYSTem:DIOProbe:ASSign?`.)* | SYSTem:DIOProbe:MODE? 0 | SCPI_DioProbeModeGet |
+| SYSTem:DIOProbe:ROUTe | Route any probe slot (0–15) to an explicit DIO channel (0–15) with a mode, rather than the default 1:1 slot-to-channel mapping. Three parameters: probe id, channel, mode. Rejected with `-200` if PWM is active on the target channel or it is otherwise owned. | SYSTem:DIOProbe:ROUTe 12,7,PULSE | SCPI_DioProbeMap |
 
-**Caps-only abbreviations**: `DIOProbe` abbreviates to `DIOP` (not `DIOPR`). `ASSign` → `ASS`, `CLEar` → `CLE`, `PIPELine` → `PIPEL`. E.g. `SYST:DIOP:ASS 0,TOGGLE`.
+**Caps-only abbreviations**: `DIOProbe` abbreviates to `DIOP` (not `DIOPR`). `MODE` → `MODE`, `ROUTe` → `ROUT`, `CLEar` → `CLE`, `PIPELine` → `PIPEL`. E.g. `SYST:DIOP:MODE 0,TOGGLE`.
 
 See `docs/PIPELINE_TIMING.md` in the firmware repo for captured timing measurements and per-stage CPU-budget tables.
 
@@ -420,10 +480,10 @@ Source is **POSC (24 MHz)** — SYSCLK/SPLL are illegal reference sources (errat
 | SYSTem:COMMunicate:LAN:GATEway? | Get actual gateway IP (DHCP-assigned in STA mode). **Requires WiFi powered.** | SYSTem:COMMunicate:LAN:GATEway? | SCPI_LANGatewayGet |
 | SYSTem:COMMunicate:LAN:GATEway | Set gateway IP address | SYSTem:COMMunicate:LAN:GATEway "192.168.1.1" | SCPI_LANGatewaySet |
 | SYSTem:COMMunicate:LAN:CONFigure:GATEway? | Get configured (pre-DHCP) gateway IP | SYSTem:COMMunicate:LAN:CONF:GATE? | SCPI_LANConfGatewayGet | 
-| SYSTem:COMMunicate:LAN:IPV6? | Get IPv6 support status (not implemented) | - | SCPI_NotImplemented |
-| SYSTem:COMMunicate:LAN:IPV6 | Set IPv6 support (not implemented) | - | SCPI_NotImplemented |
-| SYSTem:COMMunicate:LAN:DNS1? | Get primary DNS server (not implemented) | - | SCPI_NotImplemented |
-| SYSTem:COMMunicate:LAN:DNS1 | Set primary DNS server (not implemented) | - | SCPI_NotImplemented |
+| SYSTem:COMMunicate:LAN:IPV6? | **NOT IMPLEMENTED — returns `-113 Undefined header`.** IPv6 is not implemented. (Original description: Get IPv6 support status (not implemented)) | - | SCPI_NotImplemented |
+| SYSTem:COMMunicate:LAN:IPV6 | **NOT IMPLEMENTED — returns `-113 Undefined header`.** IPv6 is not implemented. (Original description: Set IPv6 support (not implemented)) | - | SCPI_NotImplemented |
+| SYSTem:COMMunicate:LAN:DNS1? | **NOT IMPLEMENTED.** The getter is not registered at all, so it returns `-113 Undefined header` — unlike the setter below, which is registered against a placeholder callback. | - | (not registered) |
+| SYSTem:COMMunicate:LAN:DNS1 | **NOT IMPLEMENTED.** Registered, but bound to a placeholder callback — it is accepted and does nothing, rather than returning `-113` like the getter. | - | SCPI_NotImplemented |
 | SYSTem:COMMunicate:LAN:DNS2? | Get secondary DNS server (not implemented) | - | SCPI_NotImplemented | 
 | SYSTem:COMMunicate:LAN:DNS2 | Set secondary DNS server (not implemented) | - | SCPI_NotImplemented | 
 | SYSTem:COMMunicate:LAN:MAC? | Get device MAC address. **Requires WiFi powered.** | SYSTem:COMMunicate:LAN:MAC? | SCPI_LANMacGet | 
@@ -434,8 +494,8 @@ Source is **POSC (24 MHz)** — SYSCLK/SPLL are illegal reference sources (errat
 | SYSTem:COMMunicate:LAN:SSID? | Get WiFi SSID | SYSTem:COMMunicate:LAN:SSID? | SCPI_LANSsidGet |
 | SYSTem:COMMunicate:LAN:SSID | Set WiFi SSID to connect to | SYSTem:COMMunicate:LAN:SSID "MyNetwork" | SCPI_LANSsidSet |
 | SYSTem:COMMunicate:LAN:SSIDSTR? | Get WiFi signal strength (RSSI %). **Requires WiFi powered.** | SYSTem:COMMunicate:LAN:SSIDSTR? | SCPI_LANSsidStrengthGet |
-| SYSTem:COMMunicate:LAN:AvSSIDScan | Scan for available WiFi networks (not implemented) | - | SCPI_NotImplemented |
-| SYSTem:COMMunicate:LAN:AvSSID? | Get list of available WiFi networks from scan (not implemented) | - | SCPI_NotImplemented | 
+| SYSTem:COMMunicate:LAN:AvSSIDScan | **NOT IMPLEMENTED — returns `-113 Undefined header`.** AP scanning is not implemented. (Original description: Scan for available WiFi networks (not implemented)) | - | SCPI_NotImplemented |
+| SYSTem:COMMunicate:LAN:AvSSID? | **NOT IMPLEMENTED — returns `-113 Undefined header`.** AP scanning is not implemented. (Original description: Get list of available WiFi networks from scan (not implemented)) | - | SCPI_NotImplemented | 
 | SYSTem:COMMunicate:LAN:SECurity? | Get security type: 0 = OPEN, 3 = WPA_AUTO_WITH_PASS_PHRASE<br>(Other options deprecated or not implemented) | SYSTem:COMMunicate:LAN:SECurity? | SCPI_LANSecurityGet | 
 | SYSTem:COMMunicate:LAN:SECurity | Set security type: 0 = OPEN, 3 = WPA/WPA2 | SYSTem:COMMunicate:LAN:SECurity 3 | SCPI_LANSecuritySet | 
 | SYSTem:COMMunicate:LAN:PASs | Set WiFi password/passphrase (requires non-open security mode) | SYSTem:COMMunicate:LAN:PASs MyPassword123 | SCPI_LANPasskeySet | 
@@ -452,6 +512,12 @@ Source is **POSC (24 MHz)** — SYSCLK/SPLL are illegal reference sources (errat
 | SYSTem:COMMunicate:LAN:GETChipInfo? | Get WiFi module chip information as JSON: ChipId, firmware version, and build date | SYSTem:COMMunicate:LAN:GETChipInfo? | SCPI_LANGetChipInfo |
 | SYSTem:COMMunicate:LAN:MDNS? | Get mDNS/DNS-SD responder diagnostics as JSON (#58). Reports whether the responder is still receiving/answering queries and how often the self-heal re-opened a deaf socket — answerable on-device, independent of host mDNS tooling. Fields: `Active` (owns a socket), `RecvArmed` (a recvfrom is outstanding; 0 = deaf), `Rx`/`Match`/`Resp` (datagrams received / matched our service / answered, since STA connect), `ArmFail` (recvfrom re-arm failures = the wedge signal), `Heal` (self-heal socket re-opens), `LastArmRc` (rc of the last re-arm), `Instance`/`Host` (advertised names). STA mode only. | SYSTem:COMMunicate:LAN:MDNS? | SCPI_LANMdnsDiagGet |
 | SYSTem:COMMUnicate:LAN:FWUpdate | Sets the serial interface to transparent mode for WiFi radio WiFi module firmware updates, bypassing the SCPI interface.<br><br>**Command Sequence to enter WINC FW update mode:**<br>1. SYSTem:POWer:STATe 1 <br>2. SYSTem:COMMUnicate:LAN:FWUpdate <br>3. SYSTem:COMMUnicate:LAN:APPLY <br><br>**Now, flash using the MCHP winc_flash_tool.cmd**<br><br>**Command Sequence to exit WINC FW update mode:**<br>1. SYSTem:USB:TRANSparent:MODE 0<br>2. SYSTem:COMMunicate:LAN:ENabled 1<br>3. SYSTem:COMMUnicate:LAN:APPLY<br><br>**Note:** This uses the same transparent mode functionality as SYSTem:USB:TRANSparent:MODE | | |
+| SYSTem:COMMunicate:LAN:HIDden | In AP mode, hide (`1`) or broadcast (`0`) the SSID. Values other than 0/1 are rejected with `-224`. Takes effect on the next `APPLy`; persist with `SAVE`. | SYSTem:COMMunicate:LAN:HIDden 1 | SCPI_LANHiddenSet |
+| SYSTem:COMMunicate:LAN:HIDden? | Query the SSID-hidden flag (`0`/`1`). | SYSTem:COMMunicate:LAN:HIDden? | SCPI_LANHiddenGet |
+| SYSTem:COMMunicate:LAN:POWer | Power the WiFi module off (`0`) or on (`1`). Returns `-200 Execution error` if the WiFi manager is not ready. Useful to drop the radio without changing the stored configuration. | SYSTem:COMMunicate:LAN:POWer 0 | SCPI_LANPowerSet |
+| SYSTem:COMMunicate:LAN:POWer? | Query WiFi module power (`0` = powered off, `1` = on). | SYSTem:COMMunicate:LAN:POWer? | SCPI_LANPowerGet |
+| SYSTem:COMMunicate:LAN:PSave | Enable (`1`) or disable (`0`) WINC power-save mode. Values other than 0/1 are rejected with `-224`. | SYSTem:COMMunicate:LAN:PSave 1 | SCPI_LANPowerSaveSet |
+| SYSTem:COMMunicate:LAN:PSave? | Query power save. Returns **two** values: enabled (`0`/`1`) and the current power-save mode. | SYSTem:COMMunicate:LAN:PSave? | SCPI_LANPowerSaveGet |
 
 ### WiFi Command Notes
 
@@ -553,6 +619,10 @@ The suffix is applied on every WiFi init and reinit (including after `APPLY`), s
 | CONFigure:ADC:LOADFcal | Loads factory calibration values from NVM | CONFigure:ADC:LOADFcal | SCPI_ADCCalFLoad | 
 | CONFigure:ADC:USECal | Select factory (0) or user (1) calibration values | CONFigure:ADC:USECal 1 | SCPI_ADCUseCalSet | 
 | CONFigure:ADC:USECal? | Get calibration mode: factory (0) or user (1) | CONFigure:ADC:USECal? | SCPI_ADCUseCalGet |
+| CONFigure:ADC:SAMC:DEDicated | Set the acquisition time (SAMC) for the dedicated Type-1 ADC modules, in TAD units, range 0–1023. Acquisition = `(SAMC+2) x TAD`, TAD = 100 ns at the current clock configuration. **Rejected while streaming is enabled or running** — SAMC feeds the live scan-rate bound, so a mid-stream change would invalidate the cap the session was admitted under. | CONFigure:ADC:SAMC:DEDicated 4 | SCPI_ADCSamcDedicatedSet |
+| CONFigure:ADC:SAMC:DEDicated? | Query the dedicated-module acquisition SAMC value. | CONFigure:ADC:SAMC:DEDicated? | SCPI_ADCSamcDedicatedGet |
+| CONFigure:ADC:SAMC:SHARed | Set the acquisition time (SAMC) for the shared MODULE7 scan, in TAD units, range 0–1023. Same formula, same mid-stream rejection as the dedicated variant. This value feeds the #539 scan-busy frequency bound, so raising it lowers the maximum admissible streaming rate. | CONFigure:ADC:SAMC:SHARed 4 | SCPI_ADCSamcSharedSet |
+| CONFigure:ADC:SAMC:SHARed? | Query the shared-scan acquisition SAMC value. | CONFigure:ADC:SAMC:SHARed? | SCPI_ADCSamcSharedGet |
 
 ### ADC Hardware Threshold Alarms (#670)
 
@@ -570,6 +640,7 @@ Modes (raw 12-bit codes 0–4095): `0`=off, `1`=below (fires when DATA < lo), `2
 | SCPI Command | Description | Example | Firmware Callback |
 | -- | -- | -- | -- |
 | CONFigure:CAPabilities:JSON? | Returns a single-line JSON document describing every device capability — identity, channel topology, ADC ranges, streaming limits, transports, power, storage, triggers. Intended for client tools that need to discover what the device can do at connect time. ~5 KB on NQ1. See [Capabilities JSON Schema](https://github.com/daqifi/daqifi-nyquist-firmware/wiki/03-Capabilities-JSON-Schema) for the full field reference. | CONFigure:CAPabilities:JSON? | SCPI_CapabilitiesJsonGet |
+| CONFigure:CAPabilities:APIVersion? | Returns the integer capabilities-API version (currently `2`). Lets a client check the shape of the capabilities document before parsing it, rather than inferring support from the payload. | CONFigure:CAPabilities:APIVersion? | SCPI_CapabilitiesApiVersionGet |
 
 ## DAC Commands (NQ3 Only)
 | SCPI Command | Description | Example | Firmware Callback |
@@ -621,7 +692,7 @@ Modes (raw 12-bit codes 0–4095): `0`=off, `1`=below (fires when DATA < lo), `2
 ## SPI Commands
 | SCPI Command | Description | Example | Firmware Callback |
 | -- | -- | -- | -- |
-| OUTPut:SPI:WRIte | Write data to SPI bus (not implemented) | OUTPut:SPI:WRIte 0xFF,0x00 | SCPI_NotImplemented | 
+| OUTPut:SPI:WRIte | **NOT IMPLEMENTED — returns `-113 Undefined header`.** Not implemented — the registration was bound to a placeholder callback. For the user SPI master see the **SPI Commands (User SPI Master on DIO Terminal)** section. (Original description: Write data to SPI bus (not implemented)) | OUTPut:SPI:WRIte 0xFF,0x00 | SCPI_NotImplemented | 
 
 ## Streaming Commands
 
@@ -668,6 +739,7 @@ The legacy aliases in the right-hand column will not be removed without a separa
 | SYSTem:STReam:CONSumer:GRACe? | Get current transport grace window in seconds | SYSTem:STReam:CONSumer:GRACe? | SCPI_GetTransportGrace |
 | SYSTem:STReam:TEST:PATtern | Set test pattern mode: 0=off (real ADC), 1=counter, 2=midscale, 3=fullscale, 4=walking, 5=triangle, 6=sine. Renamed from `STReam:TESTpattern` in [#323](https://github.com/daqifi/daqifi-nyquist-firmware/pull/323) — old spelling removed. | SYSTem:STReam:TEST:PATtern 1 | SCPI_SetTestPattern |
 | SYSTem:STReam:TEST:PATtern? | Query current test pattern (0=disabled) | SYSTem:STReam:TEST:PATtern? | SCPI_GetTestPattern |
+| SYSTem:STReam:WIFI:FINd? | Search for the highest clean WiFi streaming rate and report it. Optional parameters are the start and maximum frequency in Hz (`0`/absent = defaults). Requires the device powered up, `ActiveInterface=WiFi` (`SYST:STR:INT 1`), and no stream already running. Returns `recommendedHz,recommendedKBps,reason,ceilingHz,ceilingKBps` — the *recommended* pair is the soak-confirmed clean rate (`0` if none survived), while the *ceiling* pair is the raw pre-soak arc/refine overestimate, kept so the soak correction stays visible. | SYSTem:STReam:WIFI:FINd? | SCPI_WifiFindRate |
 
 ### Streaming Statistics Response Fields
 
@@ -876,6 +948,10 @@ is deferred — file a request if needed.
 | SYSTem:STORage:SD:MAXSize | Set maximum file size in bytes before auto-split. Prevents FAT32 4GB limit issues. Range: 1000 bytes to 4GB, or 0 for filesystem maximum. Default: 3.9GB (FAT32-safe). Setting 0 uses safe 3.9GB limit. Files split sequentially, **not** zero-padded: data.csv → data-1.csv, data-2.csv, etc. (`sd_card_manager.c` `generateFilename` formats `"%s/%s-%u%s"`). | SYSTem:STORage:SD:MAXSize 2000000000<br>SYSTem:STORage:SD:MAXSize 0 | SCPI_StorageSDMaxSizeSet |
 | SYSTem:STORage:SD:MAXSize? | Query current maximum file size setting. Returns bytes. | SYSTem:STORage:SD:MAXSize? | SCPI_StorageSDMaxSizeGet |
 | SYSTem:STORage:SD:SPACe? | Query SD card free and total space. Returns two values: free bytes, total bytes. Routes through SD card manager state machine (works even when SD is disabled). | SYSTem:STORage:SD:SPACe? | SCPI_StorageSDSpaceGet |
+| SYSTem:STORage:SD:CRC | Start a CRC32 over a file on the card. Takes the filename; the `<directory>/<name>` form that `SD:LISt?` prints is also accepted. Requires the SD card enabled and present, and is rejected while the SD manager is busy. The CRC runs in the background — poll `SD:CRC?` for the result. | SYSTem:STORage:SD:CRC "log.csv" | SCPI_StorageSDCrcStart |
+| SYSTem:STORage:SD:CRC? | Poll the CRC32 result. Returns `0x<CRC32>,<bytes>` when finished, the literal `BUSY` while still running, and `-151 Data corrupt` if no result is available (no CRC was started, or it failed). Poll until it stops returning `BUSY`. | SYSTem:STORage:SD:CRC? | SCPI_StorageSDCrcGet |
+| SYSTem:STORage:SD:MINFree | Set the minimum free space, in bytes, that must remain on the card for a logging session to start. Checked at `SYST:STR:START`, not continuously. Config-only: it deliberately does **not** bounce the SD state machine, so setting it during an active session cannot truncate the open file. | SYSTem:STORage:SD:MINFree 10000000 | SCPI_StorageSDMinFreeSet |
+| SYSTem:STORage:SD:MINFree? | Query the minimum-free-space threshold in bytes. | SYSTem:STORage:SD:MINFree? | SCPI_StorageSDMinFreeGet |
 
 #### SD:LISt? terminator ([#794](https://github.com/daqifi/daqifi-nyquist-firmware/issues/794), firmware ≥ the release containing PR #796)
 
@@ -923,7 +999,7 @@ SYSTem:STORage:SD:DELete "test.csv"
 ## FreeRTOS Commands
 | SCPI Command | Description | Example | Firmware Callback |
 | -- | -- | -- | -- |
-| SYSTem:OS:Stats? | Get FreeRTOS task runtime statistics showing CPU usage per task | SYSTem:OS:Stats? | SCPI_GetOSStats |
+| SYSTem:OS:Stats? | **NOT IMPLEMENTED — returns `-113 Undefined header`.** Not implemented. For task stack headroom use `SYSTem:MEMory:STACk?`. (Original description: Get FreeRTOS task runtime statistics showing CPU usage per task) | SYSTem:OS:Stats? | SCPI_GetOSStats |
 
 ## Common Usage Examples
 
