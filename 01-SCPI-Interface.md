@@ -968,6 +968,8 @@ is deferred — file a request if needed.
 | SYSTem:STORage:SD:BENCHmark? | Query benchmark results. Returns CSV: bytes_written,time_ms,speed_bps | SYSTem:STORage:SD:BENCH? | SCPI_StorageSDBenchmarkQuery |
 | SYSTem:STORage:SD:MAXSize | Set maximum file size in bytes before auto-split. Prevents FAT32 4GB limit issues. Range: 1000 bytes to 4GB, or 0 for filesystem maximum. Default: 3.9GB (FAT32-safe). Setting 0 uses safe 3.9GB limit. Files split sequentially, **not** zero-padded: data.csv → data-1.csv, data-2.csv, etc. (`sd_card_manager.c` `generateFilename` formats `"%s/%s-%u%s"`). | SYSTem:STORage:SD:MAXSize 2000000000<br>SYSTem:STORage:SD:MAXSize 0 | SCPI_StorageSDMaxSizeSet |
 | SYSTem:STORage:SD:MAXSize? | Query current maximum file size setting. Returns bytes. | SYSTem:STORage:SD:MAXSize? | SCPI_StorageSDMaxSizeGet |
+| SYSTem:STORage:SD:DIRectory | Set the SD working directory — the folder logging writes into, and the folder `SD:GET`, `SD:DELete` and `SD:CRC` resolve a bare filename against. Parameter: path in quotes, max 31 characters. A path that is too long, or that fails path validation, is rejected with `-224 "Illegal parameter value"` and **leaves the current directory unchanged**. Does not create the directory and does not check that it exists. **Refused with `-200` while an SD operation owns the card** (including an active logging session) — the directory is re-read at every file open, so changing it mid-session would put the next rotated part in a different folder from the part before it; set it before starting. Runtime-only — reverts to `DAQiFi` on reboot. ([#799](https://github.com/daqifi/daqifi-nyquist-firmware/issues/799)) | SYSTem:STORage:SD:DIRectory "DAQiFi" | SCPI_StorageSDDirectorySet |
+| SYSTem:STORage:SD:DIRectory? | Query the SD working directory. Returns the bare path, e.g. `DAQiFi`. Use this to check where a bare-filename `SD:GET`/`SD:DELete` will resolve, and to save/restore the setting around a `SD:LISt? "<dir>"` (which changes it — see the note below). ([#799](https://github.com/daqifi/daqifi-nyquist-firmware/issues/799)) | SYSTem:STORage:SD:DIRectory? | SCPI_StorageSDDirectoryGet |
 | SYSTem:STORage:SD:SPACe? | Query SD card free and total space. Returns two values: free bytes, total bytes. Routes through SD card manager state machine (works even when SD is disabled). | SYSTem:STORage:SD:SPACe? | SCPI_StorageSDSpaceGet |
 | SYSTem:STORage:SD:CRC | Start a CRC32 over a file on the card. Takes the filename; the `<directory>/<name>` form that `SD:LISt?` prints is also accepted. Requires the SD card enabled and present, and is rejected while the SD manager is busy. The CRC runs in the background — poll `SD:CRC?` for the result. | SYSTem:STORage:SD:CRC "log.csv" | SCPI_StorageSDCrcStart |
 | SYSTem:STORage:SD:CRC? | Poll the CRC32 result. Returns `0x<CRC32>,<bytes>` when finished, the literal `BUSY` while still running, and `-151 Data corrupt` if no result is available (no CRC was started, or it failed). Poll until it stops returning `BUSY`. | SYSTem:STORage:SD:CRC? | SCPI_StorageSDCrcGet |
@@ -989,7 +991,17 @@ Clients should read to the marker rather than to a quiet gap or their own timeou
 
 **Caveats.** A directory that is *not on the card* currently answers `__END_OF_LIST__ OK` with **zero entries** rather than `FAILED`, so "empty" and "missing" still look alike — [#797](https://github.com/daqifi/daqifi-nyquist-firmware/issues/797). `FAILED` is reached only when the directory open genuinely fails (a path too long, an I/O error). Separately, a listing has been observed **fabricating** entries after heavy SD activity — paths containing raw newlines, sizes that decode to ASCII — while `SPACe?` reported the card nearly empty ([#795](https://github.com/daqifi/daqifi-nyquist-firmware/issues/795)); the cheap detector is that `SPACe?` and `LISt?` disagree.
 
-**The directory argument persists.** `SYSTem:STORage:SD:LISt? "<dir>"` copies the operand into the device's SD directory setting — the same field SD logging writes to — so listing a directory also changes where the next log goes.
+**The directory argument persists.** `SYSTem:STORage:SD:LISt? "<dir>"` copies the operand into the device's SD directory setting — the same field SD logging writes to — so listing a directory also changes where the next log goes. It also changes what a bare filename means to `SD:GET`, `SD:DELete` and `SD:CRC`, so an ordinary browse can retarget a later delete.
+
+Since [#799](https://github.com/daqifi/daqifi-nyquist-firmware/issues/799) that setting is **readable and writable directly** — `SYSTem:STORage:SD:DIRectory?` / `SYSTem:STORage:SD:DIRectory "<dir>"` (rows above). A client that must browse elsewhere can save the directory, list, and restore it:
+
+```
+SYSTem:STORage:SD:DIRectory?          -> DAQiFi          // save
+SYSTem:STORage:SD:LISt? "OTHER"       -> ...             // browse (sets it to OTHER)
+SYSTem:STORage:SD:DIRectory "DAQiFi"                     // restore
+```
+
+Whether `SD:LISt?` should keep writing the field at all is the open half of #799; it is unchanged for now because clients may depend on it.
 
 `daqifi-core` understands the marker from [PR #550](https://github.com/daqifi/daqifi-core/pull/550) onward (`SdCardListingStatus`, `SdCardFileListParser.GetListingStatus`). Older clients that parse every non-error line as a filename will show the marker as a phantom file — which is why that client change lands with the firmware.
 | SCPI Command | Description | Example | Firmware Callback |
