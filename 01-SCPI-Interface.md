@@ -976,6 +976,8 @@ Clients should read to the marker rather than to a quiet gap or their own timeou
 **The directory argument persists.** `SYSTem:STORage:SD:LISt? "<dir>"` copies the operand into the device's SD directory setting — the same field SD logging writes to — so listing a directory also changes where the next log goes.
 
 `daqifi-core` understands the marker from [PR #550](https://github.com/daqifi/daqifi-core/pull/550) onward (`SdCardListingStatus`, `SdCardFileListParser.GetListingStatus`). Older clients that parse every non-error line as a filename will show the marker as a phantom file — which is why that client change lands with the firmware.
+| SCPI Command | Description | Example | Firmware Callback |
+| -- | -- | -- | -- |
 | SYSTem:STORage:SD:ABORt | Abort an in-progress SD file transfer (GET). Closes the file cleanly. No-op if no transfer is active. | SYST:STOR:SD:ABOR | SCPI_StorageSDAbort |
 | SYSTem:STORage:SD:INFO? | Query SD card identification (CID register). Returns comma-separated fields: MID (manufacturer ID), OID (OEM string), PNM (product name), PRV (product revision M.N), PSN (serial number), MDT (manufacturing date YYYY/MM). Returns SCPI error if no card present or CID unavailable. | SYST:STOR:SD:INFO? | SCPI_StorageSDInfo |
 
