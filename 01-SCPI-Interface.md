@@ -40,6 +40,18 @@ PC-side iperf2.log) — never poll the device under test.
 | *WAI | Wait for all pending operations to complete | *WAI | SCPI_CoreWai |
 
 ## Error and Status Commands
+
+> **Placeholder commands.** A handful of commands are *registered* but not implemented — they are
+> listed here with `SCPI_NotImplemented` as their callback, and `SYSTem:HELP?` groups them under
+> its `Not Implemented:` heading. Calling one returns **`-200 Execution error`**, which is how it
+> differs from a command that is not registered at all: an unregistered header returns
+> **`-113 Undefined header`**.
+>
+> The reason for the command's failure is retrieved with `SYSTem:LOG?`, which names the specific
+> pattern (`SCPI: '<pattern>' is registered but not implemented`). Firmware before v3.7.3 instead
+> wrote a bare `Not Implemented!` token into the **response stream**, where a client parsing a
+> reply read it as data; that token is gone, and the error code is unchanged.
+
 | SCPI Command | Description | Example | Firmware Callback |
 | -- | -- | -- | -- |
 | SYSTem:ERRor? | Pop oldest error from SCPI error queue (FIFO, 17 slots). Returns error code and description. Returns `0,"No error"` when queue is empty. | SYSTem:ERRor? | SCPI_SystemErrorNextQ |
@@ -201,6 +213,7 @@ resorting to a reboot.
 | SYSTem:FORceBoot | Force device to enter bootloader mode for firmware updates | SYSTem:FORceBoot | SCPI_ForceBootloader |
 | SYSTem:SERialNUMber? | Get device serial number in SCPI hex format (#H prefix followed by 16 hex digits) | SYSTem:SERialNUMber? | SCPI_GetSerialNumber |
 | SYSTem:USB:TRANSparent:MODE | Set USB transparent mode for WiFi radio firmware updates (0=SCPI mode, 1=transparent mode). Legacy alias: `SYSTem:USB:SetTransparentMode` (added canonical form in [#324](https://github.com/daqifi/daqifi-nyquist-firmware/pull/324) — both spellings dispatch to the same callback). | SYSTem:USB:TRANSparent:MODE 0 | SCPI_UsbSetTransparentMode |
+| SYSTem:USB:SetTransparentMode | **Legacy alias** for `SYSTem:USB:TRANSparent:MODE` — same callback. New code should use the canonical form ([#324](https://github.com/daqifi/daqifi-nyquist-firmware/pull/324)). | SYSTem:USB:SetTransparentMode 0 | SCPI_UsbSetTransparentMode |
 | SYSTem:COMMunication:TCPIP:CONTROL? | **NOT IMPLEMENTED — returns `-113 Undefined header`.** Not implemented. (Original description: (not implemented)) | - | SCPI_NotImplemented |
 | SYSTem:DEVice:NAME | Set the friendly device name (up to 31 characters). Control characters, non-ASCII, `"` and `\` are rejected with `-224` — an unescaped name would otherwise emit malformed JSON in the info message. Runtime only until saved. | SYSTem:DEVice:NAME "Bench Nq1" | SCPI_SetDeviceName |
 | SYSTem:DEVice:NAME? | Get the current friendly device name. | SYSTem:DEVice:NAME? | SCPI_GetDeviceName |
@@ -727,6 +740,9 @@ The legacy aliases in the right-hand column will not be removed without a separa
 | SYSTem:STReam:START | Start streaming enabled channels at specified frequency. `SYSTem:STReam:START 0` disables streaming (always allowed, even under heap pressure). When `STR:INTerface` is set to WiFi, the start is refused if free FreeRTOS heap is below ~10 KB (see [#475](https://github.com/daqifi/daqifi-nyquist-firmware/issues/475) — defensive guard against accumulated heap pressure that causes the WiFi TCP listen socket to silently fail). Pure USB or SD streams are not gated. **Frequency cap (#524):** a `<freq>` above the device's max safe rate for the current interface/format/channel set is **rejected** with SCPI error `-222` (Data out of range) plus a `LOG_E` detail line (`SYST:LOG?`) — streaming does **not** start and the rate is never silently lowered. The cap is per-interface and per-format (USB / WiFi / SD / USB+SD × Protobuf / CSV); query the current max with `CONF:CAP:JSON?` → `current_max_rate_hz`. **Scan-rate bound ([#541](https://github.com/daqifi/daqifi-nyquist-firmware/issues/541)):** the cap also includes the shared ADC scan's in-spec retrigger limit, computed from the session's scan list — enabled Type 2 channels plus the monitoring channels when `CONF:ADC:OBDiag` is 1. **OBDiag=1 therefore lowers the cap** (monitoring rides the same scan; e.g. 1×T1 OBDiag=1 caps at ~10.4 kHz where OBDiag=0 reaches the 15 kHz transport cap). Use `SYST:STR:BENCHmark 1` to bypass the cap — but note exceeding the scan bound runs the ADC scan out-of-spec (FRM-documented undefined behavior; observed consequences range from frozen scanned data to a USB-fatal device wedge requiring a hardware reset). Legacy alias: `SYSTem:StartStreamData` (#324). | SYSTem:STReam:START 100 | SCPI_StartStreaming | 
 | SYSTem:STReam:STOP | Stop data streaming. Legacy alias: `SYSTem:StopStreamData` (#324). | SYSTem:STReam:STOP | SCPI_StopStreaming | 
 | SYSTem:STReam:DATA? | Check if streaming is active (0=stopped, 1=streaming). Legacy alias: `SYSTem:StreamData?` (#324). | SYSTem:STReam:DATA? | SCPI_IsStreaming | 
+| SYSTem:StartStreamData | **Legacy alias** for `SYSTem:STReam:START` — same callback, same behaviour including the frequency cap. Kept for existing clients; new code should use the canonical form ([#324](https://github.com/daqifi/daqifi-nyquist-firmware/pull/324)). | SYSTem:StartStreamData 100 | SCPI_StartStreaming | 
+| SYSTem:StopStreamData | **Legacy alias** for `SYSTem:STReam:STOP` — same callback. New code should use the canonical form ([#324](https://github.com/daqifi/daqifi-nyquist-firmware/pull/324)). | SYSTem:StopStreamData | SCPI_StopStreaming | 
+| SYSTem:StreamData? | **Legacy alias** for `SYSTem:STReam:DATA?` — same callback. New code should use the canonical form ([#324](https://github.com/daqifi/daqifi-nyquist-firmware/pull/324)). | SYSTem:StreamData? | SCPI_IsStreaming | 
 | SYSTem:STReam:FORmat <br> \<format\>| Argument: \<format\> <ul><li> 0 = Protobuf (default)</li> <li> 1 = JSON</li><li> 2 = CSV</li><li> 3 = CSV compact (#619) &mdash; identical to CSV except each row carries ONE leading `timestamp` column instead of a per-channel `ain&lt;N&gt;_ts` column. The per-channel stamps were all the same value (one timestamp is shared across a sample set), so this drops ~9 bytes per extra channel per row. DIO keeps its own `dio_ts`, because a DIO sample carries an independent timestamp. Values 0/1/2 are unchanged, so existing clients are unaffected.</li></ul> An unrecognised value is **rejected** with `-224` (illegal parameter value) and the current encoding is left unchanged &mdash; [#801](https://github.com/daqifi/daqifi-nyquist-firmware/issues/801). **Firmware before that fell back to JSON and returned OK**, so a client that sent a value this firmware did not implement silently got the byte-heaviest encoding while `FORmat?` disagreed with what it had asked for. If you are targeting both, treat a `-224` here as "that encoding does not exist on this build" rather than as a transport error. | SYSTem:STReam:FORmat 3 <br> Stream CSV with a single timestamp column. | SCPI_SetStreamFormat |
 | SYSTem:STReam:FORmat? | Get current stream format (0=Protobuf, 1=JSON, 2=CSV, 3=CSV compact) | SYSTem:STReam:FORmat? | SCPI_GetStreamFormat |
 | SYSTem:STReam:INTerface | Set streaming output interface:<br>• 0 = USB<br>• 1 = WiFi<br>• 2 = SD card<br>• 3 = All (legacy mode)<br>Auto-detects source interface if not explicitly set. | SYSTem:STReam:INTerface 2 | SCPI_SetStreamInterface |
