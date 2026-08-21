@@ -777,7 +777,7 @@ The legacy aliases in the right-hand column will not be removed without a separa
 | QueueDroppedSamples | uint32 | Samples lost when the 700-sample queue is full |
 | UsbDroppedBytes | uint32 | Bytes lost due to USB circular buffer full (16KB) |
 | WifiDroppedBytes | uint32 | Bytes lost due to WiFi circular buffer full (5.6KB) |
-| SdDroppedBytes | uint32 | Bytes lost due to SD write timeout or partial write |
+| SdDroppedBytes | uint32 | Bytes lost due to SD write timeout or partial write, plus the bytes a split-file rotation strands in the circular buffer. The pre-close drain is bounded to a snapshot (draining the live level livelocks against the producer and stops rotation entirely above ~340 KB/s), so data the encoder appends during that drain is discarded when the rotation resets the buffer — counted here rather than lost silently. ~3.6 KB per rotation measured at 16ch CSV / 2 kHz; it scales with rotation frequency, so at the default 3.9 GB `SYST:STOR:SD:MAXSize` it is a few KB per multi-GB file. |
 | SdWriteCalls | uint32 | Total `disk_write()` invocations |
 | SdWriteSectors | uint32 | Total sectors written to SD card |
 | SdBytesWritten | uint64 | Total bytes confirmed written to SD card |
