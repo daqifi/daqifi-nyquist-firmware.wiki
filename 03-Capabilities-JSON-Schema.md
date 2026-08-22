@@ -48,6 +48,7 @@ Static device identification. Read once at connect; cache.
 | `variant` | string | Hardware variant: `"NQ1"`, `"NQ2"`, or `"NQ3"`. |
 | `serial` | string | 16-character hex serial. Stable across firmware updates. |
 | `firmware_rev` | string | Semantic version of running firmware (e.g. `"3.4.6b1"`). |
+| `firmware_crc32` | string | **#833.** CRC32 of the program image as 8 uppercase hex digits (e.g. `"60A250F0"`), identifying the exact BUILD rather than the release. `firmware_rev` is a release string, so every build between two releases reports the same value — this does not. The reserved settings region is excluded, so saving a setting does not change it, and the value is stable across reboots. Absent on firmware older than #833. It answers *same build or different?*, not *which commit?* |
 | `hardware_rev` | string | Board hardware revision (e.g. `"2.0.0"`). |
 | `usb.vid` | uint | USB Vendor ID, decimal. |
 | `usb.pid` | uint | USB Product ID, decimal. |
