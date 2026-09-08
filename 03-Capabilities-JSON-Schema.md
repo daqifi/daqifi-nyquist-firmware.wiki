@@ -132,6 +132,12 @@ Describes the streaming-data subsystem (the protobuf / CSV / JSON sample stream 
   "sample_rate_range_hz": { "min": 1, "max": 13000 },
   "conservative_envelope_hz": 500,
   "current_max_rate_hz": 0,
+  "cap_terms": {
+    "adc_additive_hz": 0,
+    "transport_hz": 0,
+    "scan_bound_hz": 0,
+    "sd_additive_hz": 0
+  },
   "rate_model": {
     "formula": "min(absolute_max_hz, type1_aggregate_max_hz/simultaneous_count, per_tick_budget_hz/(per_tick_overhead+total_count))",
     "absolute_max_hz": 13000,
@@ -166,11 +172,50 @@ Describes the streaming-data subsystem (the protobuf / CSV / JSON sample stream 
 | `sample_rate_range_hz.max` | uint | Highest accepted frequency before rate-model capping kicks in. |
 | `conservative_envelope_hz` | uint | A frequency the client can request *without checking the rate model* and expect zero drops across all variants and channel configs. NQ1: 500 Hz. Treat as the "always works" floor for product UI. |
 | `current_max_rate_hz` | uint | Live cap given the currently enabled channel set. `0` if nothing enabled (idle). Recompute by re-querying capabilities after changing the channel mask. |
+| `cap_terms` | object | The individual bounds `current_max_rate_hz` is the `min()` of, so a client can see **which** term is binding instead of re-deriving them from firmware. Added in [#921](https://github.com/daqifi/daqifi-nyquist-firmware/issues/921). See "cap_terms" below. |
 | `rate_model` | object | Closed-form formula and constants the client can use to predict the cap *without* round-tripping a live query for every UI scrub. See "rate_model" section below. |
 | `rate_validation` | string | `"error"` (since #524) — if the client requests above the cap, the firmware **rejects** the request with SCPI error `-222` plus a `LOG_E` detail line stating the achievable max; it never silently changes the rate. Pre-validate against `current_max_rate_hz`. |
 | `timing` | object | The streaming timebase — everything needed to interpret sample timestamps and to know the rate the hardware *actually* runs. Added in [#730](https://github.com/daqifi/daqifi-nyquist-firmware/issues/730). See "timing" below. |
 | `buffer_ranges_bytes` | object | Allowed [min, max, default] for each tunable buffer. Used by the `SYSTem:MEMory:*:BUFfer` knobs. |
 | `test_patterns[]` | uint array | Pattern IDs accepted by `SYSTem:STReam:TEST:PATtern`. `0` = real ADC data, `1`-`6` = synthetic patterns for regression testing. |
+
+### `cap_terms`
+
+Added in [#921](https://github.com/daqifi/daqifi-nyquist-firmware/issues/921).
+
+`current_max_rate_hz` is a `min()` over several independently-derived bounds.
+Publishing only the composite meant a client could see *that* it was capped but
+not *why*, and anything trying to escalate a rate safely (a cap re-fit campaign,
+an adaptive-rate client) had to re-derive the terms by hand from the firmware
+source. These keys expose each term.
+
+| Field | Type | Meaning |
+|---|---|---|
+| `adc_additive_hz` | uint | The ADC-class term. On NQ1 this is the freeze-aware additive model (`Streaming_AdcAdditiveCap_NQ1`). On NQ2/NQ3, which have no MODULE7 scan and still use the legacy envelope, this key carries that legacy term instead — the same *position* in the `min()`, a different law. Always applies, so never `0`. |
+| `transport_hz` | uint | The per-interface, per-format transport term (`Streaming_TransportMaxFreq`), computed for the interface the client will actually stream on. Always applies, so never `0`. |
+| `scan_bound_hz` | uint | The MODULE7 scan-retrigger bound, or `0` when no scan is armed. A scan is armed when any user Type-2 channel is enabled **or** `CONFigure:ADC:OBDiag` is on (monitoring channels ride the same scan). On NQ1 this is the FRM-documented limit from [#539](https://github.com/daqifi/daqifi-nyquist-firmware/issues/539) — retriggering a scan already in progress is documented-undefined (FRM DS60001344E §22.3.2). This is the one term that is a **hardware safety bound** rather than a fitted throughput envelope. |
+| `sd_additive_hz` | uint | The SD writer-vs-scan term ([#574](https://github.com/daqifi/daqifi-nyquist-firmware/issues/574)). Non-zero only on NQ1 when the effective interface is SD; `0` otherwise, including `UsbAndSd`, which is uncharacterized and deliberately not bounded here. |
+
+**Two rules a client can rely on.**
+
+1. **`0` means "does not apply to this configuration", never "a cap of 0 Hz".**
+   Every producer of these values is floored at 1 Hz inside the firmware, so a
+   genuine term can never *be* `0`. Take `min()` over the non-zero fields; no
+   separate applicability flag is needed.
+
+2. **`min(non-zero terms) == current_max_rate_hz`, always.** This holds by
+   construction rather than by agreement: the composite is folded from these
+   very values inside a single computation that reads the streaming encoding
+   once for all of them. A term therefore cannot describe a different
+   configuration than the enforced cap does.
+
+When no channels are enabled, `current_max_rate_hz` is `0` and every term is
+`0` too — there is no rate, so there is no binding term.
+
+These are **additive** keys: `schema_version` is unchanged, and older clients
+ignore them. Read the blob with a chunk-aware JSON reader — it is roughly 2 KB
+and arrives in several pieces, so a naive read that stops at the first quiet gap
+returns truncated JSON.
 
 ### `timing`
 
