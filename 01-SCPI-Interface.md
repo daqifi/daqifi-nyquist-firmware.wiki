@@ -625,20 +625,20 @@ The suffix is applied on every WiFi init and reinit (including after `APPLY`), s
 | ENAble:VOLTage:DC | Enable/disable ADC channels for voltage measurement | Enable Ch0: ENAble:VOLTage:DC 0,1<br>Enable Ch1: ENAble:VOLTage:DC 1,1<br>Enable all: ENAble:VOLTage:DC 65535 | SCPI_ADCChanEnableSet | 
 | ENAble:VOLTage:DC? | Get channel enable status | ENAble:VOLTage:DC? 0 | SCPI_ADCChanEnableGet | 
 | SOURce:VOLTage:LEVel | Set output voltage level (not implemented) | SOURce:VOLTage:LEVel 5.0 | SCPI_NotImplemented | 
-| CONFigure:ADC:SINGleend | Set channel to single-ended (1) or differential (0) mode (if device supports it) | CONFigure:ADC:SINGleend 0,1 | SCPI_ADCChanSingleEndSet | 
+| CONFigure:ADC:SINGleend | Set channel to single-ended (1) or differential (0) mode (if device supports it). Rejected while streaming (`-200`). | CONFigure:ADC:SINGleend 0,1 | SCPI_ADCChanSingleEndSet | 
 | CONFigure:ADC:SINGleend? | Get channel single-ended/differential setting | CONFigure:ADC:SINGleend? 0 | SCPI_ADCChanSingleEndGet | 
-| CONFigure:ADC:RANGe | Set ADC channel voltage range (if device supports it) | CONFigure:ADC:RANGe 0,10 | SCPI_ADCChanRangeSet | 
-| CONFigure:ADC:RANGe? | Get ADC channel voltage range | CONFigure:ADC:RANGe? 0 | SCPI_ADCChanRangeGet | 
+| CONFigure:ADC:RANGe | Set the AD7609 module's voltage range: `0`=±5V, `1`=±10V. One argument, module-wide -- not per-channel. Rejected while streaming (`-200`). | CONFigure:ADC:RANGe 1 | SCPI_ADCChanRangeSet | 
+| CONFigure:ADC:RANGe? | Get the AD7609 module's voltage range (`0`=±5V, `1`=±10V). Takes no argument -- the range is per-module, not per-channel. | CONFigure:ADC:RANGe? | SCPI_ADCChanRangeGet | 
 | CONFigure:ADC:CHANnel | Enable/disable ADC channel (alias for ENAble:VOLTage:DC for backwards compatibility) | CONFigure:ADC:CHANnel 0,1 | SCPI_ADCChanEnableSet | 
 | CONFigure:ADC:CHANnel? | Get channel enable status (alias for ENAble:VOLTage:DC? for backwards compatibility) | CONFigure:ADC:CHANnel? 0 | SCPI_ADCChanEnableGet | 
-| CONFigure:ADC:chanCALM | Sets the m (slope) calibration value on a single channel | CONFigure:ADC:chanCALM 0 1.0023 | SCPI_ADCChanCalmSet | 
-| CONFigure:ADC:chanCALB | Sets the b (intercept) calibration value on a single channel | CONFigure:ADC:chanCALB 0 0.0012 | SCPI_ADCChanCalbSet | 
+| CONFigure:ADC:chanCALM | Sets the m (slope) calibration value on a single channel. Rejected while streaming (`-200`). | CONFigure:ADC:chanCALM 0 1.0023 | SCPI_ADCChanCalmSet | 
+| CONFigure:ADC:chanCALB | Sets the b (intercept) calibration value on a single channel. Rejected while streaming (`-200`). | CONFigure:ADC:chanCALB 0 0.0012 | SCPI_ADCChanCalbSet | 
 | CONFigure:ADC:chanCALM? | Gets the m (slope) calibration value for a channel | CONFigure:ADC:chanCALM? 0 | SCPI_ADCChanCalmGet | 
 | CONFigure:ADC:chanCALB? | Gets the b (intercept) calibration value for a channel | CONFigure:ADC:chanCALB? 0 | SCPI_ADCChanCalbGet | 
-| CONFigure:ADC:SAVEcal | Saves current user calibration values for all channels to NVM | CONFigure:ADC:SAVEcal | SCPI_ADCCalSave | 
-| CONFigure:ADC:SAVEFcal | Saves current calibration as factory values (use with caution) | CONFigure:ADC:SAVEFcal | SCPI_ADCCalFSave | 
-| CONFigure:ADC:LOADcal | Loads user calibration values from NVM | CONFigure:ADC:LOADcal | SCPI_ADCCalLoad | 
-| CONFigure:ADC:LOADFcal | Loads factory calibration values from NVM | CONFigure:ADC:LOADFcal | SCPI_ADCCalFLoad | 
+| CONFigure:ADC:SAVEcal | Saves current user calibration values for all channels to NVM. Rejected while streaming (`-200`). | CONFigure:ADC:SAVEcal | SCPI_ADCCalSave | 
+| CONFigure:ADC:SAVEFcal | Saves current calibration as factory values (use with caution). Rejected while streaming (`-200`). | CONFigure:ADC:SAVEFcal | SCPI_ADCCalFSave | 
+| CONFigure:ADC:LOADcal | Loads user calibration values from NVM. Rejected while streaming (`-200`). | CONFigure:ADC:LOADcal | SCPI_ADCCalLoad | 
+| CONFigure:ADC:LOADFcal | Loads factory calibration values from NVM. Rejected while streaming (`-200`). | CONFigure:ADC:LOADFcal | SCPI_ADCCalFLoad | 
 | CONFigure:ADC:USECal | Select factory (0) or user (1) calibration values | CONFigure:ADC:USECal 1 | SCPI_ADCUseCalSet | 
 | CONFigure:ADC:USECal? | Get calibration mode: factory (0) or user (1) | CONFigure:ADC:USECal? | SCPI_ADCUseCalGet |
 | CONFigure:ADC:SAMC:DEDicated | Set the acquisition time (SAMC) for the dedicated Type-1 ADC modules, in TAD units, range 0–1023. Acquisition = `(SAMC+2) x TAD`, TAD = 100 ns at the current clock configuration. **Rejected while streaming is enabled or running** — SAMC feeds the live scan-rate bound, so a mid-stream change would invalidate the cap the session was admitted under. | CONFigure:ADC:SAMC:DEDicated 4 | SCPI_ADCSamcDedicatedSet |
@@ -656,7 +656,7 @@ Modes (raw 12-bit codes 0–4095): `0`=off, `1`=below (fires when DATA < lo), `2
 | -- | -- | -- | -- |
 | CONFigure:ADC:THREshold | Arm/disarm a threshold alarm: channel,mode(0–4),lo,hi (raw codes). Mode 0 disarms. | CONFigure:ADC:THREshold 1,2,0,2048 | SCPI_ADCThresholdSet |
 | CONFigure:ADC:THREshold? | Query a channel's alarm: returns mode,lo,hi,tripCount,latched (all 0 if none) | CONFigure:ADC:THREshold? 1 | SCPI_ADCThresholdGet |
-| CONFigure:ADC:THREshold:CLEar | Clear latch + trip counter. Optional channel arg; no arg = all channels | CONFigure:ADC:THREshold:CLEar | SCPI_ADCThresholdClear |
+| CONFigure:ADC:THREshold:CLEar | Clear latch + trip counter. Optional channel arg; no arg = all channels. Deliberately **NOT** rejected while streaming, unlike CONFigure:ADC:THREshold above -- it clears a latch/counter rather than a conversion input, and is the only way to re-arm a live alarm during a run. | CONFigure:ADC:THREshold:CLEar | SCPI_ADCThresholdClear |
 
 ## Capabilities Discovery
 | SCPI Command | Description | Example | Firmware Callback |
@@ -1092,9 +1092,11 @@ SYSTem:COMMunicate:LAN:APPLY
 
 ### ADC Data Acquisition
 ```
-# Enable channel 0 for 10V range
+# Enable channel 0
 ENAble:VOLTage:DC 0,1
-CONFigure:ADC:RANGe 0,10
+
+# Set the AD7609 module range to +/-10V (module-wide, not per-channel)
+CONFigure:ADC:RANGe 1
 
 # Read single voltage
 MEASure:VOLTage:DC? 0
