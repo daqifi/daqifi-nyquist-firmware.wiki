@@ -1171,6 +1171,28 @@ The SD card and WiFi module share SPI4. These queries diagnose bus-level faults 
 | `SYSTem:DIAGnostic:SPIBus?` | `CLEAR\|JAMMED\|BUSY\|INDETERMINATE[,QUARANTINED][,SUSPENDED]` | Passive + active bus probe: pull-up sampling of MISO with both chip-selects deasserted, then clocked probes (bare 0xFF and an unselected SD CMD0 frame). `QUARANTINED` = the SD subsystem is suspended after a confirmed jam (clear it with `SYST:STOR:SD:ENAble 1`). `SUSPENDED` (#589) = the SD task is parked because WiFi streaming, a WiFi firmware update, or the quarantine owns SPI4; **every SD command is refused with `-200` until the owner releases the bus**, and `SYST:LOG?` names the reason. It clears by itself on `SYST:STReam:STOP` — no re-enable or remount needed. |
 | `SYSTem:DIAGnostic:SPIBus:CROSScs?` | `CLEAR\|RESPONSE\|BUSY\|INDETERMINATE` | Clock burst with the WiFi module's CS manually asserted - detects a card that reacts to the co-tenant's chip select. Run only while WiFi is already failing. |
 | `SYSTem:DIAGnostic:SPIBus:MISOFight?` | mismatch count (0-64), `4294967295` = bus busy | Drives MISO as a GPIO through 0/1 patterns and counts read-back fights - detects a device clamping an actively-driven net. |
-| `SYSTem:DIAGnostic:SPIBus:STATs?` | `RejStale=N,RejExclusive=N,RejLock=N,RejQueueFull=N` | Cumulative DRV_SPI transfer-rejection counters by class since boot - quantifies bus contention/arbitration health. |
+| `SYSTem:DIAGnostic:SPIBus:STATs?` | `RejStale=N,RejExclusive=N,RejLock=N,RejQueueFull=N,ExclusiveHeld=0\|1,ExclusiveDepth=N,ExclusiveHolder=HHHHHHHH,SdHoldsBus=0\|1,SdBusRecoveries=N` | Rejection counters plus (v3.8.1+, #925) the live exclusive-lock state. See the field table below. |
+
+### `SYSTem:DIAGnostic:SPIBus:STATs?` response fields
+
+| Field | Since | Meaning |
+|---|---|---|
+| `RejStale` | #597 | Transfers rejected because the client handle was stale. |
+| `RejExclusive` | #597 | Transfers rejected because ANOTHER client held the exclusive lock. |
+| `RejLock` | #597 | Transfers rejected because the driver resource lock could not be taken. |
+| `RejQueueFull` | #597 | Transfers rejected because the transfer queue was full. |
+| `ExclusiveHeld` | #925 | `1` while some client holds the shared SPI4 (DRV_SPI instance 0) exclusive lock. |
+| `ExclusiveDepth` | #925 | Recursive acquire count. `DRV_SPI_ExclusiveUse` is re-entrant for the same handle, so a value above 1 is a nested (or ratcheted) hold. |
+| `ExclusiveHolder` | #925 | The holding client's `DRV_HANDLE`, hex. Decodes as `token<<16 \| drvIndex<<8 \| clientIndex`, so `...0001` is the SD-card client and `...0000` the WINC. **When nobody holds the bus this reads `ffffffff` (`DRV_HANDLE_INVALID`, written on release) — or `00000000` before the very first acquire since boot, because the driver object starts zeroed. Neither is a holder: read `ExclusiveHeld` for the verdict, not this field.** |
+| `SdHoldsBus` | #925 | `1` if the SD client specifically is the holder. |
+| `SdBusRecoveries` | #925 | Times the SD task's leak watchdog has force-unwound a stuck lock since boot. **`0` on a healthy device**; non-zero means the bus was found held with no SD operation armed and had to be recovered — look for a leaking acquire, and check `SYST:LOG?` for `[SD] SPI bus held with nothing armed`. |
+
+**Do not use `RejExclusive` as a leak detector.** It counts rejections, so it
+moves only when some *other* client happens to attempt a transfer while the
+lock is held. With the WiFi module quiet, a permanently leaked lock leaves it
+at exactly `0` — indistinguishable from a healthy bus (measured on an NQ1,
+2026-09-08). With WiFi up it climbs during ordinary, correctly released
+contention. `ExclusiveHeld` / `SdHoldsBus` report the state itself and are the
+fields to assert on.
 
 Related: automatic jam handling (probe -> release ritual -> SD quarantine + QUES bit 13) runs when WiFi initialization fails persistently; `SYST:LOG?` carries the verdicts, including the definitive "card IS present" advisory when an attached card coincides with an unreachable WiFi module.
