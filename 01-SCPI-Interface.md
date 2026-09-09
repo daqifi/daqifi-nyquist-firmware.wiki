@@ -1183,7 +1183,7 @@ The SD card and WiFi module share SPI4. These queries diagnose bus-level faults 
 | `RejQueueFull` | #597 | Transfers rejected because the transfer queue was full. |
 | `ExclusiveHeld` | #925 | `1` while some client holds the shared SPI4 (DRV_SPI instance 0) exclusive lock. |
 | `ExclusiveDepth` | #925 | Recursive acquire count. `DRV_SPI_ExclusiveUse` is re-entrant for the same handle, so a value above 1 is a nested (or ratcheted) hold. |
-| `ExclusiveHolder` | #925 | The holding client's `DRV_HANDLE`, hex. Decodes as `token<<16 \| drvIndex<<8 \| clientIndex`, so `...0001` is the SD-card client and `...0000` the WINC. **When nobody holds the bus this reads `ffffffff` (`DRV_HANDLE_INVALID`, written on release) — or `00000000` before the very first acquire since boot, because the driver object starts zeroed. Neither is a holder: read `ExclusiveHeld` for the verdict, not this field.** |
+| `ExclusiveHolder` | #925 | The holding client's `DRV_HANDLE`, hex, when `ExclusiveHeld=1`; `ffffffff` (`DRV_HANDLE_INVALID`) whenever it is 0, including before the bus has ever been locked. Decodes as `token<<16 \| drvIndex<<8 \| clientIndex`, so `...0001` is the SD-card client and `...0000` the WINC. |
 | `SdHoldsBus` | #925 | `1` if the SD client specifically is the holder. |
 | `SdBusRecoveries` | #925 | Times the SD task's leak watchdog has force-unwound a stuck lock since boot. **`0` on a healthy device**; non-zero means the bus was found held with no SD operation armed and had to be recovered — look for a leaking acquire, and check `SYST:LOG?` for `[SD] SPI bus held with nothing armed`. |
 
