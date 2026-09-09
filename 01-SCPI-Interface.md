@@ -764,7 +764,7 @@ The legacy aliases in the right-hand column will not be removed without a separa
 | SYSTem:STReam:CONSumer:GRACe? | Get current transport grace window in seconds | SYSTem:STReam:CONSumer:GRACe? | SCPI_GetTransportGrace |
 | SYSTem:STReam:TEST:PATtern | Set test pattern mode: 0=off (real ADC), 1=counter, 2=midscale, 3=fullscale, 4=walking, 5=triangle, 6=sine. Renamed from `STReam:TESTpattern` in [#323](https://github.com/daqifi/daqifi-nyquist-firmware/pull/323) — old spelling removed. | SYSTem:STReam:TEST:PATtern 1 | SCPI_SetTestPattern |
 | SYSTem:STReam:TEST:PATtern? | Query current test pattern (0=disabled) | SYSTem:STReam:TEST:PATtern? | SCPI_GetTestPattern |
-| SYSTem:STReam:WIFI:FINd? | Search for the highest clean WiFi streaming rate and report it. Optional parameters are the start and maximum frequency in Hz (`0`/absent = defaults). Requires the device powered up, `ActiveInterface=WiFi` (`SYST:STR:INT 1`), and no stream already running. Returns `recommendedHz,recommendedKBps,reason,ceilingHz,ceilingKBps` — the *recommended* pair is the soak-confirmed clean rate (`0` if none survived), while the *ceiling* pair is the raw pre-soak arc/refine overestimate, kept so the soak correction stays visible. | SYSTem:STReam:WIFI:FINd? | SCPI_WifiFindRate |
+| SYSTem:STReam:WIFI:FINd? | Search for the highest clean WiFi streaming rate and report it. Optional parameters are the start and maximum frequency in Hz (`0`/absent = defaults). Requires the device powered up, `ActiveInterface=WiFi` (`SYST:STR:INT 1`), at least one public ADC channel enabled, and no stream already running. Returns `recommendedHz,recommendedKBps,reason,ceilingHz,ceilingKBps` — the *recommended* pair is the soak-confirmed clean rate (`0` if none survived), while the *ceiling* pair is the raw pre-soak arc/refine overestimate, kept so the soak correction stays visible. `reason` is one of `START_REFUSED`, `START_FAIL`, `NO_LINK`, `NO_CLEAN_SOAK`, `BENCH_CAP`, `LINK_SATURATED`, `HIT_MAX` — see [WIFI:FINd? reason values](#wifiafind-reason-values). | SYSTem:STReam:WIFI:FINd? | SCPI_WifiFindRate |
 
 ### Streaming Statistics Response Fields
 
@@ -1197,3 +1197,24 @@ contention. `ExclusiveHeld` / `SdHoldsBus` report the state itself and are the
 fields to assert on.
 
 Related: automatic jam handling (probe -> release ritual -> SD quarantine + QUES bit 13) runs when WiFi initialization fails persistently; `SYST:LOG?` carries the verdicts, including the definitive "card IS present" advisory when an attached card coincides with an unreachable WiFi module.
+
+### WIFI:FINd? reason values
+
+`SYSTem:STReam:WIFI:FINd?` returns exactly one of these as its third field. The
+token says what ENDED the sweep, never why an individual arm was withheld — for
+that, read `SYSTem:LOG?`. It names the cause whenever an arm was actually
+refused. One path does **not** write a log line: a step that armed but never
+reached the Running state, because a stop from the other transport landed in
+the pre-arm window. That is [#938](https://github.com/daqifi/daqifi-nyquist-firmware/issues/938)
+— the finder's arm lacks the stop-race guard `SYST:STR:START` got in #861/#883.
+Since it can end the FIRST step, it surfaces as `START_REFUSED` with an empty log.
+
+| Value | Meaning |
+|-------|---------|
+| `START_REFUSED` | The sweep's **first** step never ran, so nothing at all was measured. Its arm was withheld — a streaming config change was in flight ([#847](https://github.com/daqifi/daqifi-nyquist-firmware/pull/847)), the enabled-channel set moved after the sweep built its mapping ([#868](https://github.com/daqifi/daqifi-nyquist-firmware/pull/868)), or no ADC channel was enabled by the time it armed ([#891](https://github.com/daqifi/daqifi-nyquist-firmware/pull/891)) — **or** the step armed and was never allowed to run, the unlogged [#938](https://github.com/daqifi/daqifi-nyquist-firmware/issues/938) path, which is the one case where none of those three is in `SYSTem:LOG?`. The reply is always `0,0,START_REFUSED,0,0`. Added in [#895](https://github.com/daqifi/daqifi-nyquist-firmware/issues/895); before that this case was indistinguishable from `START_FAIL`. Retry once the device is quiescent. |
+| `START_FAIL` | At least one step **was** measured, then a later step's arm was withheld for one of the same causes. The sweep aborted part-way, so any non-zero fields describe a **partial** sweep and must not be read as a completed result. |
+| `NO_LINK` | Steps ran, but not one was clean — nothing was sustainable, not even the start frequency. |
+| `NO_CLEAN_SOAK` | A ceiling was found, but the soak stage walked all the way down to the floor without a fully clean soak — the link is unstable. |
+| `BENCH_CAP` | The soak-confirmed rate was clean and was then clamped down to the bench-fitted WiFi wire ceiling. The `recommended` pair is the clamped value. |
+| `LINK_SATURATED` | Normal success: a confirmed saturation ceiling plus a clean soak below it. |
+| `HIT_MAX` | The climb reached the `maxHz` backstop without ever saturating — the real ceiling is at or above the reported rate. |
