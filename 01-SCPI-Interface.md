@@ -631,8 +631,8 @@ The suffix is applied on every WiFi init and reinit (including after `APPLY`), s
 | CONFigure:ADC:RANGe? | Get the AD7609 module's voltage range (`0`=±5V, `1`=±10V). Takes no argument -- the range is per-module, not per-channel. | CONFigure:ADC:RANGe? | SCPI_ADCChanRangeGet | 
 | CONFigure:ADC:CHANnel | Enable/disable ADC channel (alias for ENAble:VOLTage:DC for backwards compatibility) | CONFigure:ADC:CHANnel 0,1 | SCPI_ADCChanEnableSet | 
 | CONFigure:ADC:CHANnel? | Get channel enable status (alias for ENAble:VOLTage:DC? for backwards compatibility) | CONFigure:ADC:CHANnel? 0 | SCPI_ADCChanEnableGet | 
-| CONFigure:ADC:chanCALM | Sets the m (slope) calibration value on a single channel. Rejected while streaming (`-200`). | CONFigure:ADC:chanCALM 0 1.0023 | SCPI_ADCChanCalmSet | 
-| CONFigure:ADC:chanCALB | Sets the b (intercept) calibration value on a single channel. Rejected while streaming (`-200`). | CONFigure:ADC:chanCALB 0 0.0012 | SCPI_ADCChanCalbSet | 
+| CONFigure:ADC:chanCALM | Sets the m (slope) calibration value on a single channel. Rejected while streaming (`-200`). | CONFigure:ADC:chanCALM 0,1.0023 | SCPI_ADCChanCalmSet | 
+| CONFigure:ADC:chanCALB | Sets the b (intercept) calibration value on a single channel. Rejected while streaming (`-200`). | CONFigure:ADC:chanCALB 0,0.0012 | SCPI_ADCChanCalbSet | 
 | CONFigure:ADC:chanCALM? | Gets the m (slope) calibration value for a channel | CONFigure:ADC:chanCALM? 0 | SCPI_ADCChanCalmGet | 
 | CONFigure:ADC:chanCALB? | Gets the b (intercept) calibration value for a channel | CONFigure:ADC:chanCALB? 0 | SCPI_ADCChanCalbGet | 
 | CONFigure:ADC:SAVEcal | Saves current user calibration values for all channels to NVM. Rejected while streaming (`-200`). | CONFigure:ADC:SAVEcal | SCPI_ADCCalSave | 
