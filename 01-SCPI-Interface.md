@@ -1204,16 +1204,21 @@ Related: automatic jam handling (probe -> release ritual -> SD quarantine + QUES
 
 `SYSTem:STReam:WIFI:FINd?` returns exactly one of these as its third field. The
 token says what ENDED the sweep, never why an individual arm was withheld — for
-that, read `SYSTem:LOG?`. It names the cause whenever an arm was actually
-refused. One path does **not** write a log line: a step that armed but never
-reached the Running state, because a stop from the other transport landed in
-the pre-arm window. That is [#938](https://github.com/daqifi/daqifi-nyquist-firmware/issues/938)
-— the finder's arm lacks the stop-race guard `SYST:STR:START` got in #861/#883.
-Since it can end the FIRST step, it surfaces as `START_REFUSED` with an empty log.
+that, read `SYSTem:LOG?`. It names the cause whenever an arm was refused.
+
+**Every** refusal path now writes a log line. It did not always: a step that
+armed but never reached the Running state — because a stop from the other
+transport landed between the arm and `Streaming_UpdateState()` — wrote nothing
+at all, so the sweep answered `START_REFUSED` with an **empty** log while the
+documentation told clients to read it. That was
+[#938](https://github.com/daqifi/daqifi-nyquist-firmware/issues/938), fixed by
+giving the finder's arm the same stop-race guard `SYST:STR:START` got in
+#861/#883 and by logging the not-running case explicitly. On firmware without
+that fix, a `START_REFUSED` with an empty log is that path.
 
 | Value | Meaning |
 |-------|---------|
-| `START_REFUSED` | The sweep's **first** step never ran, so nothing at all was measured. Its arm was withheld — a streaming config change was in flight ([#847](https://github.com/daqifi/daqifi-nyquist-firmware/pull/847)), the enabled-channel set moved after the sweep built its mapping ([#868](https://github.com/daqifi/daqifi-nyquist-firmware/pull/868)), or no ADC channel was enabled by the time it armed ([#891](https://github.com/daqifi/daqifi-nyquist-firmware/pull/891)) — **or** the step armed and was never allowed to run, the unlogged [#938](https://github.com/daqifi/daqifi-nyquist-firmware/issues/938) path, which is the one case where none of those three is in `SYSTem:LOG?`. The reply is always `0,0,START_REFUSED,0,0`. Added in [#895](https://github.com/daqifi/daqifi-nyquist-firmware/issues/895); before that this case was indistinguishable from `START_FAIL`. Retry once the device is quiescent. |
+| `START_REFUSED` | The sweep's **first** step never ran, so nothing at all was measured. Its arm was withheld for one of **four** causes, and `SYSTem:LOG?` names which: a streaming config change was in flight ([#847](https://github.com/daqifi/daqifi-nyquist-firmware/pull/847)); the enabled-channel set moved after the sweep built its mapping ([#868](https://github.com/daqifi/daqifi-nyquist-firmware/pull/868)); no ADC channel was enabled by the time it armed ([#891](https://github.com/daqifi/daqifi-nyquist-firmware/pull/891)); or **a stop from the other transport raced the arm** ([#938](https://github.com/daqifi/daqifi-nyquist-firmware/issues/938)) — either still in flight when the arm began, or landing between the arm and `Streaming_UpdateState()` so the step armed and was never allowed to run. The fourth cause is new; before it, that path wrote no log line at all and was the one case where none of the other three appeared in the log. The reply is always `0,0,START_REFUSED,0,0`. Added in [#895](https://github.com/daqifi/daqifi-nyquist-firmware/issues/895); before that this case was indistinguishable from `START_FAIL`. Retry once the device is quiescent. |
 | `START_FAIL` | At least one step **was** measured, then a later step's arm was withheld for one of the same causes. The sweep aborted part-way, so any non-zero fields describe a **partial** sweep and must not be read as a completed result. |
 | `NO_LINK` | Steps ran, but not one was clean — nothing was sustainable, not even the start frequency. |
 | `NO_CLEAN_SOAK` | A ceiling was found, but the soak stage walked all the way down to the floor without a fully clean soak — the link is unstable. |
