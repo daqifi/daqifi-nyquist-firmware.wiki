@@ -90,7 +90,7 @@ Array. Each element is either an analog input or a digital I/O channel. The elem
 | `differential` | bool | `true` = channel terminal supports true differential measurement (single hardware pair → one reading). On NQ1 hardware revision 2.0.0 this is `false` for every channel — the board routing does not present a working differential path. AD7609-based variants (NQ2/NQ3) currently also report `false`; populating this correctly per board wiring is a known follow-up (the AD7609 silicon is true-differential, but the board may wire it single-ended, so per-channel validation is required). Clients should always read this flag rather than infer it from the variant name. |
 | `ranges[]` | array of `{min, max}` | Voltage range at the input terminal in volts. NQ1 (MC12b): single-ended unipolar `[0, 5]`. AD7609 variants: bipolar `[-5, 5]` or `[-10, 10]` per `AD7609.Range10V`. |
 | `calibration.model` | string | Always `"linear"` today. |
-| `calibration.user_override_supported` | bool | Whether `CONFigure:ADC:chanCALM` / `chanCALB` can override factory cal. |
+| `calibration.user_override_supported` | bool | Whether `CONFigure:ADC:CHANCALM` / `CHANCALB` can override factory cal. |
 | `calibration.slope` | float | `m` in `volts = m·counts + b`. |
 | `calibration.intercept` | float | `b` in `volts = m·counts + b`. |
 
@@ -358,7 +358,7 @@ If a future firmware version needs to ship two schema variants in parallel (e.g.
 **Live values that change.** Two fields explicitly track current state and should be re-queried on demand rather than cached:
 
 - `streaming.current_max_rate_hz` — changes whenever channels are enabled/disabled.
-- `calibration.slope` / `calibration.intercept` — change when user calibration is updated via `CONFigure:ADC:chanCALM` / `chanCALB`.
+- `calibration.slope` / `calibration.intercept` — change when user calibration is updated via `CONFigure:ADC:CHANCALM` / `CHANCALB`.
 
 For everything else (identity, channel topology, transports, capabilities), the values are stable for the firmware revision and can be cached for the lifetime of the connection.
 
@@ -391,7 +391,7 @@ NQ1 hardware revision 2.0.0 with default channel configuration:
 - `*IDN?` — short-form identity (less detailed than `identity{}` here).
 - `SYSTem:INFo?` — verbose human-readable device info dump.
 - `CONFigure:ADC:CHANnel` — enable/disable a channel; affects `streaming.current_max_rate_hz`.
-- `CONFigure:ADC:chanCALM` / `chanCALB` — change per-channel calibration; affects `calibration.slope`/`intercept`.
+- `CONFigure:ADC:CHANCALM` / `CHANCALB` — change per-channel calibration; affects `calibration.slope`/`intercept`.
 - `SYSTem:STReam:STATS?` — runtime streaming statistics.
 
 ## Implementation references
