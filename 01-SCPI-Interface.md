@@ -508,7 +508,7 @@ Source is **POSC (24 MHz)** — SYSCLK/SPLL are illegal reference sources (errat
 | SYSTem:COMMunicate:LAN:DNS2 | Set secondary DNS server (not implemented) | - | SCPI_NotImplemented | 
 | SYSTem:COMMunicate:LAN:MAC? | Get device MAC address. **Requires WiFi powered.** | SYSTem:COMMunicate:LAN:MAC? | SCPI_LANMacGet | 
 | SYSTem:COMMunicate:LAN:MAC | Set custom MAC address (not implemented) | - | SCPI_NotImplemented | 
-| SYSTem:COMMunicate:LAN:CONnected? | Check if WiFi is connected (not implemented) | - | SCPI_NotImplemented | 
+| SYSTem:COMMunicate:LAN:CONnected? | Get the WiFi link state as a bare mnemonic — one of `INIT`, `INITFAULT`, `NOLINK`, `APIDLE`, `CONNECTED`. Distinguishes a WINC stuck at INIT from a soft-AP that is up and beaconing, which no other query could ([#951](https://github.com/daqifi/daqifi-nyquist-firmware/issues/951)). See [CONnected? Response Values](#systemcommunicatelanconnected-response-values) for the per-value contract. **Requires WiFi powered** — returns `-200` when WiFi is disabled or deinitialised, like every other LAN getter. | SYSTem:COMMunicate:LAN:CONnected? | SCPI_LANConnectedGet |
 | SYSTem:COMMunicate:LAN:HOST? | Get device hostname (returns runtime hostname with MAC suffix, e.g. "DAQiFi-95A7") | SYSTem:COMMunicate:LAN:HOST? | SCPI_LANHostnameGet |
 | SYSTem:COMMunicate:LAN:HOST | Set device hostname (not implemented) | - | SCPI_NotImplemented | 
 | SYSTem:COMMunicate:LAN:SSID? | Get WiFi SSID | SYSTem:COMMunicate:LAN:SSID? | SCPI_LANSsidGet |
@@ -538,6 +538,34 @@ Source is **POSC (24 MHz)** — SYSCLK/SPLL are illegal reference sources (errat
 | SYSTem:COMMunicate:LAN:POWer? | Query WiFi module power (`0` = powered off, `1` = on). | SYSTem:COMMunicate:LAN:POWer? | SCPI_LANPowerGet |
 | SYSTem:COMMunicate:LAN:PSave | Enable (`1`) or disable (`0`) WINC power-save mode. Values other than 0/1 are rejected with `-224`. | SYSTem:COMMunicate:LAN:PSave 1 | SCPI_LANPowerSaveSet |
 | SYSTem:COMMunicate:LAN:PSave? | Query power save. Returns **two** values: enabled (`0`/`1`) and the current power-save mode. | SYSTem:COMMunicate:LAN:PSave? | SCPI_LANPowerSaveGet |
+
+### SYSTem:COMMunicate:LAN:CONnected? Response Values
+
+`CONnected?` returns a **bare mnemonic** (IEEE 488.2 character-data response —
+unquoted, like `ADDRess?`). **Compare it whole, never by prefix:** `INIT` and
+`INITFAULT` share a prefix and mean opposite things.
+
+It is a strict refinement of the firmware's internal 3-value WiFi status: it
+splits the one "not connected" bucket that used to collapse *"the WINC never
+finished bring-up"* onto *"the soft-AP is up and beaconing, just idle"*
+([#951](https://github.com/daqifi/daqifi-nyquist-firmware/issues/951)).
+
+| Reply | Meaning | Self-clears? |
+|---|---|---|
+| `INIT` | WINC bring-up is in progress and the driver reports no error. Normal for the first couple of seconds after power-up or `APPLY`. | Yes — poll again |
+| `INITFAULT` | The WINC answers SPI but its full init never completed, and the firmware re-queues its INIT event roughly every 10 ms for as long as the board is powered. | **No** — treat the module as down; `HRESet`, power-cycle, or reflash |
+| `NOLINK` | Radio is up but there is no link: a STA that has not associated yet, or an AP whose start has not (or will never) completed. | Depends — a STA usually associates within a few seconds |
+| `APIDLE` | The soft-AP is up and **beaconing**, with no client connected. This is the value that says "the module is live" without needing a peer. | n/a — steady state |
+| `CONNECTED` | STA associated with an AP, **or** our soft-AP has a connected TCP client (port 9760). Identical to what the device reports internally as "WiFi connected". | n/a — steady state |
+
+WiFi disabled or deinitialised is **not** a reply value: the shared LAN-getter
+readiness gate refuses the query with `-200` first, the same as `ADDRess?`,
+`MASK?`, `MAC?` and `BSSID?`.
+
+**Readiness check for tests.** `LAN:ADDRess?` not refusing is *not* proof the
+module is live — a board stuck at INIT passes it, because the readiness gate
+only refuses the disabled/deinitialised case. Use `CONnected?` and require
+`APIDLE` or `CONNECTED` instead.
 
 ### WiFi Command Notes
 
