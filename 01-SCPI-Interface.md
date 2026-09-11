@@ -670,16 +670,16 @@ Modes (raw 12-bit codes 0–4095): `0`=off, `1`=below (fires when DATA < lo), `2
 | SOURce:VOLTage:LEVel | Set DAC channel voltage. Two params: channel,voltage. Or one param: set all channels. | SOURce:VOLTage:LEVel 0,5.0 | SCPI_DACVoltageSet |
 | SOURce:VOLTage:LEVel? | Query DAC channel voltage. Optional param: channel number. Omit for all channels. | SOURce:VOLTage:LEVel? 0 | SCPI_DACVoltageGet |
 | CONFigure:DAC:UPDATE | Update all DAC outputs (apply pending voltage changes) | CONFigure:DAC:UPDATE | SCPI_DACUpdate |
-| CONFigure:DAC:chanCALM | Set DAC channel calibration slope | CONFigure:DAC:chanCALM 0,1.0 | SCPI_DACChanCalmSet |
-| CONFigure:DAC:chanCALM? | Get DAC channel calibration slope | CONFigure:DAC:chanCALM? 0 | SCPI_DACChanCalmGet |
-| CONFigure:DAC:chanCALB | Set DAC channel calibration offset | CONFigure:DAC:chanCALB 0,0.0 | SCPI_DACChanCalbSet |
-| CONFigure:DAC:chanCALB? | Get DAC channel calibration offset | CONFigure:DAC:chanCALB? 0 | SCPI_DACChanCalbGet |
-| CONFigure:DAC:USECal | Select factory (0) or user (1) DAC calibration | CONFigure:DAC:USECal 1 | SCPI_DACUseCalSet |
-| CONFigure:DAC:USECal? | Get DAC calibration mode | CONFigure:DAC:USECal? | SCPI_DACUseCalGet |
-| CONFigure:DAC:SAVEcal | Save user DAC calibration to NVM | CONFigure:DAC:SAVEcal | SCPI_DACCalSave |
-| CONFigure:DAC:LOADcal | Load user DAC calibration from NVM | CONFigure:DAC:LOADcal | SCPI_DACCalLoad |
-| CONFigure:DAC:SAVEFcal | Save factory DAC calibration to NVM | CONFigure:DAC:SAVEFcal | SCPI_DACCalFSave |
-| CONFigure:DAC:LOADFcal | Load factory DAC calibration from NVM | CONFigure:DAC:LOADFcal | SCPI_DACCalFLoad |
+| CONFigure:DAC:chanCALM | **NOT IMPLEMENTED — returns `-200 Execution error`.** Registered, routed to the shared not-implemented callback (#919); DAC7718 is NQ3-only hardware, not available on any bench to validate a real implementation. `SYST:LOG?` names the command. (Original description: Set DAC channel calibration slope) | CONFigure:DAC:chanCALM 0,1.0 | SCPI_NotImplemented |
+| CONFigure:DAC:chanCALM? | **NOT IMPLEMENTED — returns `-200 Execution error`.** Same disposition as the setter above (#919). (Original description: Get DAC channel calibration slope) | CONFigure:DAC:chanCALM? 0 | SCPI_NotImplemented |
+| CONFigure:DAC:chanCALB | **NOT IMPLEMENTED — returns `-200 Execution error`.** Same disposition (#919). (Original description: Set DAC channel calibration offset) | CONFigure:DAC:chanCALB 0,0.0 | SCPI_NotImplemented |
+| CONFigure:DAC:chanCALB? | **NOT IMPLEMENTED — returns `-200 Execution error`.** Same disposition (#919). (Original description: Get DAC channel calibration offset) | CONFigure:DAC:chanCALB? 0 | SCPI_NotImplemented |
+| CONFigure:DAC:USECal | **NOT IMPLEMENTED — returns `-200 Execution error`.** Registered, routed to the shared not-implemented callback (#1002) — the setter used to parse and discard its argument, reporting success it never established. `SYST:LOG?` names the command. (Original description: Select factory (0) or user (1) DAC calibration) | CONFigure:DAC:USECal 1 | SCPI_NotImplemented |
+| CONFigure:DAC:USECal? | **NOT IMPLEMENTED — returns `-200 Execution error`.** Same disposition as the setter above (#1002) — the getter used to fabricate a constant `0` rather than reading anything. (Original description: Get DAC calibration mode) | CONFigure:DAC:USECal? | SCPI_NotImplemented |
+| CONFigure:DAC:SAVEcal | **NOT IMPLEMENTED — returns `-200 Execution error`.** Same disposition (#919). (Original description: Save user DAC calibration to NVM) | CONFigure:DAC:SAVEcal | SCPI_NotImplemented |
+| CONFigure:DAC:LOADcal | **NOT IMPLEMENTED — returns `-200 Execution error`.** Same disposition (#919). (Original description: Load user DAC calibration from NVM) | CONFigure:DAC:LOADcal | SCPI_NotImplemented |
+| CONFigure:DAC:SAVEFcal | **NOT IMPLEMENTED — returns `-200 Execution error`.** Same disposition (#919). (Original description: Save factory DAC calibration to NVM) | CONFigure:DAC:SAVEFcal | SCPI_NotImplemented |
+| CONFigure:DAC:LOADFcal | **NOT IMPLEMENTED — returns `-200 Execution error`.** Same disposition (#919). (Original description: Load factory DAC calibration to NVM) | CONFigure:DAC:LOADFcal | SCPI_NotImplemented |
 
 ## Voltage Output Precision
 | SCPI Command | Description | Example | Firmware Callback |
