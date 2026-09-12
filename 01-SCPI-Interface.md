@@ -555,8 +555,20 @@ finished bring-up"* onto *"the soft-AP is up and beaconing, just idle"*
 | `INIT` | WINC bring-up is in progress and the driver reports no error. Normal for the first couple of seconds after power-up or `APPLY`. | Yes — poll again |
 | `INITFAULT` | The WINC answers SPI but its full init never completed, and the firmware re-queues its INIT event roughly every 10 ms for as long as the board is powered. | **No** — treat the module as down; `HRESet`, power-cycle, or reflash |
 | `NOLINK` | Radio is up but there is no link: a STA that has not associated yet, or an AP whose start has not (or will never) completed. | Depends — a STA usually associates within a few seconds |
-| `APIDLE` | The soft-AP is up and **beaconing**, with no client connected. This is the value that says "the module is live" without needing a peer. | n/a — steady state |
-| `CONNECTED` | STA associated with an AP, **or** our soft-AP has a connected TCP client (port 9760). Identical to what the device reports internally as "WiFi connected". | n/a — steady state |
+| `APIDLE` | The soft-AP is up and **beaconing** with nobody on it — no station associated and no TCP client. This is the value that says "the module is live" without needing a peer. | n/a — steady state |
+| `CONNECTED` | A peer is attached: a STA association to an AP, **or** a station associated to our soft-AP. A connected TCP client (port 9760) also reaches this. Identical to what the device reports internally as "WiFi connected". | n/a — steady state |
+
+> **`APIDLE` and `CONNECTED` are not split on "has a TCP client", and cannot be.**
+> An earlier revision of this page said `CONNECTED` in AP mode required a TCP
+> client. It does not: a station that merely *associates* to the soft-AP raises
+> the same internal flag a STA association does, and the link-state decision
+> tests that flag first — so `APIDLE` is unreachable while any station is
+> associated, TCP session or not. Splitting them on TCP would mean reordering
+> that test, which would also flip the device's internal 3-value status to
+> "disconnected" for the same case and reach consumers well outside this query
+> (an `IPERF` client start refuses unless the status is exactly connected, and a
+> WiFi streaming session would begin its transport-down grace timer and
+> auto-stop). Treat `CONNECTED` as "a peer is attached".
 
 WiFi disabled or deinitialised is **not** a reply value: the shared LAN-getter
 readiness gate refuses the query with `-200` first, the same as `ADDRess?`,
