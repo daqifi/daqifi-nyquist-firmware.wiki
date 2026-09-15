@@ -1221,7 +1221,7 @@ The SD card and WiFi module share SPI4. These queries diagnose bus-level faults 
 | `SYSTem:DIAGnostic:SPIBus?` | `CLEAR\|JAMMED\|BUSY\|INDETERMINATE[,QUARANTINED][,SUSPENDED]` | Passive + active bus probe: pull-up sampling of MISO with both chip-selects deasserted, then clocked probes (bare 0xFF and an unselected SD CMD0 frame). `QUARANTINED` = the SD subsystem is suspended after a confirmed jam (clear it with `SYST:STOR:SD:ENAble 1`). `SUSPENDED` (#589) = the SD task is parked because WiFi streaming, a WiFi firmware update, or the quarantine owns SPI4; **every SD command is refused with `-200` until the owner releases the bus**, and `SYST:LOG?` names the reason. It clears by itself on `SYST:STReam:STOP` — no re-enable or remount needed. |
 | `SYSTem:DIAGnostic:SPIBus:CROSScs?` | `CLEAR\|RESPONSE\|BUSY\|INDETERMINATE` | Clock burst with the WiFi module's CS manually asserted - detects a card that reacts to the co-tenant's chip select. Run only while WiFi is already failing. |
 | `SYSTem:DIAGnostic:SPIBus:MISOFight?` | mismatch count (0-64), `4294967295` = bus busy | Drives MISO as a GPIO through 0/1 patterns and counts read-back fights - detects a device clamping an actively-driven net. |
-| `SYSTem:DIAGnostic:SPIBus:STATs?` | `RejStale=N,RejExclusive=N,RejLock=N,RejQueueFull=N,ExclusiveHeld=0\|1,ExclusiveDepth=N,ExclusiveHolder=HHHHHHHH,SdHoldsBus=0\|1,SdBusRecoveries=N` | Rejection counters plus (v3.8.1+, #925) the live exclusive-lock state. See the field table below. |
+| `SYSTem:DIAGnostic:SPIBus:STATs?` | `RejStale=N,RejExclusive=N,RejLock=N,RejQueueFull=N,ExclusiveHeld=0\|1,ExclusiveDepth=N,ExclusiveHolder=HHHHHHHH,SdHoldsBus=0\|1,SdBusRecoveries=N,SdBusHoldMaxMs=N` | Rejection counters plus (v3.8.1+, #925) the live exclusive-lock state, and (#930) the longest idle SD hold seen since boot. See the field table below. |
 
 ### `SYSTem:DIAGnostic:SPIBus:STATs?` response fields
 
@@ -1236,6 +1236,7 @@ The SD card and WiFi module share SPI4. These queries diagnose bus-level faults 
 | `ExclusiveHolder` | #925 | The holding client's `DRV_HANDLE`, hex, when `ExclusiveHeld=1`; `ffffffff` (`DRV_HANDLE_INVALID`) whenever it is 0, including before the bus has ever been locked. Decodes as `token<<16 \| drvIndex<<8 \| clientIndex`, so `...0001` is the SD-card client and `...0000` the WINC. |
 | `SdHoldsBus` | #925 | `1` if the SD client specifically is the holder. |
 | `SdBusRecoveries` | #925 | Times the SD task's leak watchdog has force-unwound a stuck lock since boot. **`0` on a healthy device**; non-zero means the bus was found held with no SD operation armed and had to be recovered — look for a leaking acquire, and check `SYST:LOG?` for `[SD] SPI bus held with nothing armed`. |
+| `SdBusHoldMaxMs` | #930 | Longest time, in ms, the SD client has been seen holding the shared SPI4 lock with no SD operation armed, since boot. That is the span the #925 leak watchdog times against `SD_BUS_LEAK_DWELL_MS` (15000 ms), so it shows how close a legitimate hold (a slow card's media init) comes to tripping the watchdog. Sampled every 100 ms (`SD_BUS_LEAK_POLL_MS`), so accurate to about &plusmn;100 ms. Reset only by a reboot; `0` means no such hold has been seen. |
 
 **Do not use `RejExclusive` as a leak detector.** It counts rejections, so it
 moves only when some *other* client happens to attempt a transfer while the
