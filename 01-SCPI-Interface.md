@@ -1002,6 +1002,7 @@ is deferred — file a request if needed.
 | SamplePoolBytes | uint32 | Sample pool data memory (count x 208 bytes) |
 | SampleNextFreeBytes | uint32 | Free-list array memory (count x 2 bytes) |
 | SampleQueueBytes | uint32 | FreeRTOS queue overhead (estimated) |
+| StreamingPoolTotal | uint32 | Total byte size of the static streaming buffer pool (`STATIC_POOL_SIZE`), from `StreamingBufferPool_TotalSize()`. Fixed for the life of a boot; needs no stream or repartition. Appended after `SamplePoolMaxUsed` (#1082). |
 
 ### Auto-Balance Algorithm
 
