@@ -35,7 +35,7 @@ PC-side iperf2.log) — never poll the device under test.
 | *SRE | Set service request enable register | *SRE 255 | SCPI_CoreSre |
 | *SRE? | Get service request enable register | *SRE? | SCPI_CoreSreQ |
 | *STB? | Get status byte register. Bit 2 = error queue not empty, bit 7 = operation status | *STB? | SCPI_CoreStbQ |
-| *RST | Reset the device. On v3.4.6+ this also drives the WINC reset GPIO (`wifi_manager_Deinit()` runs before `RCON_SoftwareReset`), so the WiFi chip and the PIC32 reset together — earlier firmware left the WINC running with stale state across `*RST`. | *RST | SCPI_Reset |
+| *RST | Reset the device. On v3.4.6+ this also drives the WINC reset GPIO (`wifi_manager_Deinit()` runs before `RCON_SoftwareReset`), so the WiFi chip and the PIC32 reset together — earlier firmware left the WINC running with stale state across `*RST`. It is the same callback as `SYSTem:REboot`, so the power state also survives `*RST` ([#1071](https://github.com/daqifi/daqifi-nyquist-firmware/issues/1071)). | *RST | SCPI_Reset |
 | *TST? | Run self-test (returns 0 = pass) | *TST? | SCPI_CoreTstQ |
 | *WAI | Wait for all pending operations to complete | *WAI | SCPI_CoreWai |
 
@@ -202,7 +202,7 @@ resorting to a reboot.
 ## System Commands
 | SCPI Command | Description | Example | Firmware Callback |
 | -- | -- | -- | -- |
-| SYSTem:REboot | Reboots the device immediately. Returns "System reset initiated" before restarting | SYSTem:REboot | SCPI_Reset |
+| SYSTem:REboot | Reboots the device immediately. Returns "System reset initiated" before restarting. The power state survives the reboot ([#1071](https://github.com/daqifi/daqifi-nyquist-firmware/issues/1071)): a unit that was POWERED_UP (1) or POWERED_UP_EXT_DOWN (2) comes back powered, with WiFi re-initialized, and a unit in STANDBY (0) stays in STANDBY. The restore goes through the normal power-up path, so the usual sufficient-power check still applies. A power cycle, brown-out or MCLR reset still boots in STANDBY (unless `SYSTem:POWer:AUTOOn` is set). Earlier firmware always came back in STANDBY. | SYSTem:REboot | SCPI_Reset |
 | help | Display available SCPI commands | help | SCPI_Help |
 | SYSTem:SYSInfoPB? | Returns protobuf message with board information - actual message fields are listed below this section. Includes the streaming timebase since [#730](https://github.com/daqifi/daqifi-nyquist-firmware/issues/730): `timestamp_freq` (16), `stream_timer_freq` (70), `timestamp_ticks_per_sample` (71), `actual_rate_millihz` (72) — see [Streaming timebase](https://github.com/daqifi/daqifi-nyquist-firmware/wiki/03-Capabilities-JSON-Schema#timing). | SYSTem:SYSInfoPB? | SCPI_SysInfoGet |
 | SYSTem:INFo? | Get human-readable system information including detailed power state names (STANDBY, POWERED_UP, etc.), battery voltage, charge state, network config, and system status | SYSTem:INFo? | SCPI_SystemInfo |
