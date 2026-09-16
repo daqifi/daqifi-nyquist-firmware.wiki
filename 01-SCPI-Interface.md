@@ -986,7 +986,11 @@ is deferred — file a request if needed.
 
 ### Memory Diagnostics Response Fields
 
-`SYSTem:MEMory:FREE?` returns a comma-separated key:value response:
+`SYSTem:MEMory:FREE?` replies with one `key=value` line per field, each
+terminated `\r\n` (`SCPI_GetMemFree`, `SCPIInterface.c`) — not a single
+comma-separated line. Fields are listed below in the order the firmware
+emits them; new fields are appended at the end (#828 convention), so a
+line index is stable across firmware versions.
 
 | Field | Type | Description |
 | -- | -- | -- |
@@ -1000,10 +1004,15 @@ is deferred — file a request if needed.
 | CoherentPoolTotal | uint32 | Total DMA-safe coherent pool size (126976 bytes) |
 | CoherentPoolFree | uint32 | Free coherent pool bytes |
 | SdCircularSize | uint32 | Current SD circular buffer partition size (streaming pool) |
-| SamplePoolCount | uint32 | Current sample pool depth (number of samples) |
-| SamplePoolBytes | uint32 | Sample pool data memory (count x 208 bytes) |
+| SamplePoolCount | uint32 | Usable sample pool depth (`AInSampleList_PoolCapacity()`) — the FreeRTOS sample queue's actual depth. |
+| SamplePoolPartitioned | uint32 | Depth the streaming pool was partitioned to (`StreamingBufferPool_SampleCount()`), which can exceed `SamplePoolCount` if the sample queue could not grow to match (see `SamplePoolClampedSlots`). Partitioned at boot; `0` is a failed-partition fault, not a pre-stream state (#828). |
+| SamplePoolClampedSlots | uint32 | `SamplePoolPartitioned - SamplePoolCount`, floored at 0 — partitioned slots the sample queue could not accept because growing it needed `freeHeap >= needed + 1024` bytes and didn't have them. `0` on a device with heap to spare (#828). |
+| SampleElementBytes | uint32 | Bytes per pool element for the currently active channel count (`AInSampleList_PoolElementSize()`). Runtime-sized, not fixed — `sizeof(AInPublicSampleList_t) + channelCount * 4`, e.g. 12 bytes at 1 channel, 72 bytes at 16 (#834). |
+| SamplePoolBytes | uint32 | Sample pool data memory: `SamplePoolCount x SampleElementBytes`. Not a fixed per-sample size — see `SampleElementBytes` above, which varies with the active channel count. |
 | SampleNextFreeBytes | uint32 | Free-list array memory (count x 2 bytes) |
 | SampleQueueBytes | uint32 | FreeRTOS queue overhead (estimated) |
+| SamplePoolInUse | uint32 | Samples currently allocated out of the pool (`AInSampleList_PoolInUse()`) (#231). |
+| SamplePoolMaxUsed | uint32 | High-water mark of samples allocated since the last reset (`AInSampleList_PoolMaxUsed()`); cleared by `AInSampleList_PoolResetMaxUsed()` (#231). |
 | StreamingPoolTotal | uint32 | Total byte size of the static streaming buffer pool (`STATIC_POOL_SIZE`), from `StreamingBufferPool_TotalSize()`. Fixed for the life of a boot; needs no stream or repartition. Appended after `SamplePoolMaxUsed` (#1082). |
 
 ### Auto-Balance Algorithm
