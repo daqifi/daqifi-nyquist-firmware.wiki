@@ -75,8 +75,8 @@ Array. Each element is either an analog input or a digital I/O channel. The elem
   "calibration": {
     "model": "linear",
     "user_override_supported": true,
-    "slope": 1.000000,
-    "intercept": 0.000000
+    "slope": 1,
+    "intercept": 0
   },
   "extensions": {}
 }
@@ -93,8 +93,14 @@ Array. Each element is either an analog input or a digital I/O channel. The elem
 | `ranges[]` | array of `{min, max}` | Voltage range at the input terminal in volts. NQ1 (MC12b): single-ended unipolar `[0, 5]`. AD7609 variants: bipolar `[-5, 5]` or `[-10, 10]` per `AD7609.Range10V`. |
 | `calibration.model` | string | Always `"linear"` today. |
 | `calibration.user_override_supported` | bool | Whether `CONFigure:ADC:CHANCALM` / `CHANCALB` can override factory cal. |
-| `calibration.slope` | float | `m` in `volts = m·counts + b`. |
-| `calibration.intercept` | float | `b` in `volts = m·counts + b`. |
+| `calibration.slope` | float \| null | `m` in `volts = m·counts + b`. **May be `null`** — see below. |
+| `calibration.intercept` | float \| null | `b` in `volts = m·counts + b`. **May be `null`** — see below. |
+
+**These two fields can be `null`, and a client must handle it (#1144).** `CONFigure:ADC:CHANCALM` / `CHANCALB` accept any double, including one that overflows to infinity (`1e400` is accepted and stored as `inf`; `chanCALM?` reads back `inf`). A non-finite coefficient has no JSON spelling at all — `inf` and `nan` are not JSON — so the device emits `null` rather than a token no parser accepts. A `null` here means *"this device holds a coefficient that cannot be represented in JSON"*, not "unknown" and not "zero"; the raw→volts transform is not computable from the document in that state, and a client should say so rather than substitute a default.
+
+Before #1144 the device emitted the bare token and the **entire document failed to parse**, so no client ever successfully read one of these. That is why this is not a breaking change and `schema_version` is unchanged: there is no prior client behaviour to preserve. It is, however, a case a strict schema validator must now permit.
+
+**Numeric spelling changed with the same fix.** These were printed with a fixed six *fractional* digits (`1.000000`); they are now printed at full double round-trip precision, so the same value may appear as `1`, `1.0023`, or `1.2345678901234567e-8`. JSON has no distinction between `1` and `1.000000`, so any parser is unaffected — only a client doing string comparison on the raw text would notice, and that was already unreliable across boards. The change was needed because six *significant* digits (the first attempt) silently degraded coefficients ≥ 1: `123.456789` would have been advertised as `123.457`.
 
 The pair `(slope, intercept)` is the authoritative raw→volts conversion; `ranges` is informational. If a client computes voltages itself, it should use slope/intercept and treat `ranges` as a hint for plotting axes.
 
