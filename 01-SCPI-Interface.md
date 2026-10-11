@@ -848,6 +848,27 @@ The legacy aliases in the right-hand column will not be removed without a separa
 | ScanStaleDroppedSteady | uint32 | Post-grace subset of `ScanStaleDropped` above ([#1018](https://github.com/daqifi/daqifi-nyquist-firmware/issues/1018)) — increments beside the raw counter, in the same TIMER_5 ISR, only once the startup grace window (`SYSTem:STReam:LOSS:GRACe`, default 3 s) has expired for the session. This — not the raw `ScanStaleDropped` — is the term folded into the session-end `LOG_E` "Stream end: lost ..." summary's total loss figure; before #1018, that summary used the raw counter and could mislabel an in-grace-window scan freeze as post-grace loss. |
 | TimerISRCalls | uint64 | Actual streaming timer ISR entry count this session ([#265](https://github.com/daqifi/daqifi-nyquist-firmware/issues/265)). Distinguishes "timer firing at requested rate" from downstream bottlenecks. Invariant: `TimerISRCalls == TotalSamplesStreamed + QueueDroppedSamples`. Compare against `freq × duration` to detect rate-limiting at the PIC32MZ ~90 kHz hardware ceiling. |
 | SampleLossPercent | uint32 | `QueueDroppedSamples / (TotalSamples + Dropped) * 100` |
+| PoolExhaustedSamples | uint32 | Sub-counter of `QueueDroppedSamples`: `AInSampleList_AllocateFromPool()` returned NULL — **the sample pool depth is too shallow for the rate** ([#499](https://github.com/daqifi/daqifi-nyquist-firmware/issues/499)). |
+| QueueOverflowSamples | uint32 | Sub-counter of `QueueDroppedSamples`: `AInSampleList_PushBack()` failed — **`streaming_Task` drain too slow** (queue full while the pool still has slots) ([#499](https://github.com/daqifi/daqifi-nyquist-firmware/issues/499)). `QueueDroppedSamples` is the sum of these two. |
+| QueueDroppedSamplesSteady | uint32 | Post-grace subset of `QueueDroppedSamples`. See **Steady counters** below. |
+| EncoderFailuresSteady | uint32 | Post-grace subset of `EncoderFailures`. See **Steady counters** below. |
+| EncoderDroppedSamplesSteady | uint32 | Post-grace subset of `EncoderDroppedSamples`. See **Steady counters** below. |
+| DioDroppedSamples | uint32 | DIO samples lost because the DIO queue was full — `PushBack` returned false ([#296](https://github.com/daqifi/daqifi-nyquist-firmware/issues/296)). |
+| DioDroppedSamplesSteady | uint32 | Post-grace subset of `DioDroppedSamples`. See **Steady counters** below. |
+| CircularBufferEndBytes | uint32 | Bytes still sitting in the WiFi circular buffer at Stop — data produced but never drained to the wire. |
+| UsbBytesSent | uint64 | Bytes handed to the USB CDC wire (`UsbCdc_GetWireBytesSent()`). |
+| WifiCirbufProduced | uint32 | Cumulative bytes written INTO the WiFi circular buffer (`wCirbuf.producedBytes`). |
+| WifiCirbufConsumed | uint32 | Cumulative bytes read OUT of the WiFi circular buffer (`wCirbuf.consumedBytes`). `Produced − Consumed` is the current backlog. |
+| WifiCirbufBufSize | uint32 | Current WiFi circular buffer capacity in bytes (`wCirbuf.buf_size`) — varies with auto-balance. |
+| WifiWriteBufferRejectedCalls | uint32 | Write attempts refused because the WiFi circular buffer had no room. |
+| WifiWriteBufferRejectedBytes | uint32 | Cumulative bytes refused by those rejected calls. |
+| WifiListenState | uint32 | TCP listen-socket state: **0 = closed, 1 = open**. Derived as `serverSocket >= 0`. (`2 = suspect` is reserved for a future watchdog and is never emitted today.) |
+| WifiSocketOpenFails | uint32 | `socket()`/`bind()` HIF-send failure inside `OpenSocket`. **Nonzero indicates WINC TCP-table exhaustion.** Written from two tasks, guarded by a critical section at every write site. |
+| WifiListenFails | uint32 | `SOCKET_MSG_LISTEN` reported a non-zero status. Single-writer (`SocketEventCallback`). |
+| WifiAcceptRefused | uint32 | The one-client policy refused a second connect. **A climbing value indicates zombie-connection churn**, not normal use. Single-writer. |
+| WifiIdleClosed | uint32 | TCP console connections closed by the idle timeout ([#663](https://github.com/daqifi/daqifi-nyquist-firmware/issues/663)/[#676](https://github.com/daqifi/daqifi-nyquist-firmware/issues/676)). See `SYSTem:COMMunicate:LAN:IDLEtimeout`. |
+
+**Steady counters (`*Steady`).** Every `*Steady` field is the **post-grace subset** of the counter it is named after. Drops inside the first `SYSTem:STReam:LOSS:GRACe` seconds of a session (0–60, default 3) increment **only** the total; drops after the grace window expires increment both ([#450](https://github.com/daqifi/daqifi-nyquist-firmware/issues/450)). So **`Steady` is real data loss after the pipeline stabilises, and `Total − Steady` is the startup-window transient.** A nonzero total with a zero `Steady` is a healthy warm-up, not a fault.
 | ByteLossPercent | uint32 | `(USB + WiFi + SD dropped) / TotalBytesStreamed * 100` (can exceed 100% with multiple active outputs) |
 | WindowLossPercent | uint32 | Sliding-window sample loss percentage (0-100), updated every N samples. Window size = `clamp(freq×2, 20, 10000)` or explicit override via `SYST:STR:LOSS:WINDow`. Threshold for QUES bit 4 configurable via `SYST:STR:LOSS:THREshold` (default 5%). |
 | UsbDroppedBytesSteady | uint32 | Subset of `UsbDroppedBytes` that occurred after the startup-grace window. Configurable via `SYST:STR:LOSS:GRACe` (default 3 s).  Total − Steady = startup-transient drops. See [#450](https://github.com/daqifi/daqifi-nyquist-firmware/issues/450). |
@@ -908,6 +929,17 @@ SYSTem:STReam:TEST:PATtern?            # Query current pattern
 - All encoding formats and output interfaces work normally with test patterns
 
 ### Streaming Throughput Benchmarking
+
+**Response fields** (this reply is distinct from `SYSTem:STReam:STATS?`):
+
+| Field | Type | Description |
+|---|---|---|
+| SamplesPerSec | uint32 | `TotalSamples × 1000 / DurationMs`. 0 if the measured duration was 0. |
+| BytesPerSec | uint32 | `TotalBytes × 1000 / DurationMs`. 0 if the measured duration was 0. |
+| PoolExhausted | uint32 | ⚠ **Same counter as `PoolExhaustedSamples`** in the STATS reply, under a shorter name. Sample pool depth too shallow for the rate ([#499](https://github.com/daqifi/daqifi-nyquist-firmware/issues/499)). |
+| QueueOverflow | uint32 | ⚠ **Same counter as `QueueOverflowSamples`** in the STATS reply, under a shorter name. `streaming_Task` drain too slow ([#499](https://github.com/daqifi/daqifi-nyquist-firmware/issues/499)). |
+
+`QueueDropped` in this reply is the sum of the two above, kept for backward compatibility.
 
 | SCPI Command | Description | Example | Firmware Callback |
 | -- | -- | -- | -- |
