@@ -53,8 +53,6 @@ Static device identification. Read once at connect; cache.
 | `usb.vid` | uint | USB Vendor ID, decimal. |
 | `usb.pid` | uint | USB Product ID, decimal. |
 | `usb.class` | string | `"CDC"` (only USB device class supported). |
-| `cal.factory_present` | bool | **#908.** `true` if the factory ADC-calibration NVM page loaded successfully at boot, or has since been established by a successful `CONF:ADC:SAVEFcal` — `false` if that page was blank or failed its checksum and no `SAVEFcal` has run since. Absent on firmware older than #908. |
-| `cal.source` | string | **#908.** `"factory"` when `cal.factory_present` is `true` — the reported factory baseline came from the NVM page. `"identity"` when it is `false` — the runtime array is at its identity defaults (`CalM = 1`, `CalB = 0`) because there is no factory calibration to report. Describes the FACTORY baseline only: if `CONFigure:ADC:USECal` is set to `1` (user calibration) the live `chanCALM?`/`chanCALB?` values in use for streaming can differ from what this field describes. |
 
 ## `channels`
 
@@ -389,7 +387,7 @@ The full response on NQ1 is approximately 5 KB. WiFi TCP transport is fine; USB 
 NQ1 hardware revision 2.0.0 with default channel configuration:
 
 ```json
-{"schema_version":2,"schema_uri":"https://daqifi.com/schemas/capability/v1","extensions":{},"identity":{"vendor":"DAQiFi","model":"Nyquist","variant":"NQ1","serial":"7E2898F46200E8A7","firmware_rev":"3.4.6b1","hardware_rev":"2.0.0","usb":{"vid":1240,"pid":63380,"class":"CDC"},"cal":{"factory_present":true,"source":"factory"}},"channels":[{"id":0,"kind":"analog-input","signal_type":"voltage","unit":"V","resolution_bits":12,"simultaneous":false,"differential":false,"ranges":[{"min":0.000,"max":5.000}],"calibration":{"model":"linear","user_override_supported":true,"slope":1.000000,"intercept":0.000000},"extensions":{}}, ... ]}
+{"schema_version":2,"schema_uri":"https://daqifi.com/schemas/capability/v1","extensions":{},"identity":{"vendor":"DAQiFi","model":"Nyquist","variant":"NQ1","serial":"7E2898F46200E8A7","firmware_rev":"3.4.6b1","hardware_rev":"2.0.0","usb":{"vid":1240,"pid":63380,"class":"CDC"}},"channels":[{"id":0,"kind":"analog-input","signal_type":"voltage","unit":"V","resolution_bits":12,"simultaneous":false,"differential":false,"ranges":[{"min":0.000,"max":5.000}],"calibration":{"model":"linear","user_override_supported":true,"slope":1.000000,"intercept":0.000000},"extensions":{}}, ... ]}
 ```
 
 (Truncated — the full response is ~5 KB and contains 16 analog-input + 16 digital-io entries plus the streaming/storage/power/transports/triggers sections.)
