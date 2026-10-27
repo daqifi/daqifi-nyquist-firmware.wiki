@@ -39,7 +39,7 @@ Every section also has its own `extensions: {}` object — clients should ignore
 
 ## `identity`
 
-Static device identification. Read once at connect; cache.
+Static device identification. Read once at connect; cache — **except `cal`**, which is live calibration state and must be re-read (see the warnings under the table).
 
 | Field | Type | Notes |
 | -- | -- | -- |
@@ -53,6 +53,12 @@ Static device identification. Read once at connect; cache.
 | `usb.vid` | uint | USB Vendor ID, decimal. |
 | `usb.pid` | uint | USB Product ID, decimal. |
 | `usb.class` | string | `"CDC"` (only USB device class supported). |
+| `cal.factory_present` | bool | **#908.** Is the factory-calibration NVM **slot populated**? True from boot's factory-cal load, or as soon as a `CONF:ADC:SAVEFcal` succeeds (no reboot needed). Before #908 the firmware re-stamped identity values into that slot on a failed load, after which nothing on the device could tell "never calibrated" from "calibration was erased"; this field tracks the slot instead. Absent on firmware older than #908. |
+| `cal.source` | string | **#908.** Which coefficients are **actually in effect**: `"factory"`, `"user"`, `"none"` or `"unknown"`. ⚠ **NOT cacheable — see the note below the table.** `"none"` means every channel's live CalM/CalB are exactly 1.0/0.0, so readings are unscaled, *whichever* bank is selected — this is the honest answer for a factory bank that loaded fine and contains identity. `"user"`/`"factory"` mean non-identity coefficients from that bank (`CONF:ADC:USECal` selects). `"unknown"` means the device could not read its own calibration state coherently because a bank load was in flight; **re-query it — it does not mean `"none"` and is not an error.** Absent on firmware older than #908. |
+
+⚠ **`cal` is the one part of `identity` that is NOT static, so do not cache it with the rest.** Every other field here is fixed for the firmware revision; `cal.factory_present` changes on a successful `SAVEFcal`, and `cal.source` changes whenever `CONF:ADC:USECal` is set or a bank is loaded (`LOADcal`/`LOADFcal`), and may transiently read `"unknown"`. Re-read `identity.cal` whenever calibration state matters, and treat `"unknown"` as "ask again" rather than as a value.
+
+⚠ **`factory_present` and `source` answer DIFFERENT questions and are independent.** `factory_present` is about the NVM slot; `source` is about the live runtime array. A populated factory slot with `USECal 1` reports `factory_present:true, source:"user"`, and a populated factory slot that *contains* identity reports `factory_present:true, source:"none"`. Only one implication holds: `source:"factory"` requires `factory_present:true`, because factory coefficients cannot be in effect from a slot that is not populated. Do not assert the reverse — a client that requires the two to agree will report correct devices as broken.
 
 ## `channels`
 
@@ -366,7 +372,7 @@ If a future firmware version needs to ship two schema variants in parallel (e.g.
 - `streaming.current_max_rate_hz` — changes whenever channels are enabled/disabled.
 - `calibration.slope` / `calibration.intercept` — change when user calibration is updated via `CONFigure:ADC:CHANCALM` / `CHANCALB`.
 
-For everything else (identity, channel topology, transports, capabilities), the values are stable for the firmware revision and can be cached for the lifetime of the connection.
+For everything else (identity, channel topology, transports, capabilities), the values are stable for the firmware revision and can be cached for the lifetime of the connection — **with one exception: `identity.cal`** (#908), which reflects live calibration state. `cal.factory_present` changes on a successful `CONF:ADC:SAVEFcal`, and `cal.source` changes with `CONF:ADC:USECal` and with `LOADcal`/`LOADFcal`, and may transiently read `"unknown"`. Caching it would pin a client to a stale provenance — or worse, to an `"unknown"` that only ever meant "ask again".
 
 **`(kind, id)` keying.** Always key lookups on the tuple `(kind, id)`, not `id` alone. Both analog-input and digital-io start counting from 0.
 
@@ -387,7 +393,7 @@ The full response on NQ1 is approximately 5 KB. WiFi TCP transport is fine; USB 
 NQ1 hardware revision 2.0.0 with default channel configuration:
 
 ```json
-{"schema_version":2,"schema_uri":"https://daqifi.com/schemas/capability/v1","extensions":{},"identity":{"vendor":"DAQiFi","model":"Nyquist","variant":"NQ1","serial":"7E2898F46200E8A7","firmware_rev":"3.4.6b1","hardware_rev":"2.0.0","usb":{"vid":1240,"pid":63380,"class":"CDC"}},"channels":[{"id":0,"kind":"analog-input","signal_type":"voltage","unit":"V","resolution_bits":12,"simultaneous":false,"differential":false,"ranges":[{"min":0.000,"max":5.000}],"calibration":{"model":"linear","user_override_supported":true,"slope":1.000000,"intercept":0.000000},"extensions":{}}, ... ]}
+{"schema_version":2,"schema_uri":"https://daqifi.com/schemas/capability/v1","extensions":{},"identity":{"vendor":"DAQiFi","model":"Nyquist","variant":"NQ1","serial":"7E2898F46200E8A7","firmware_rev":"3.4.6b1","hardware_rev":"2.0.0","usb":{"vid":1240,"pid":63380,"class":"CDC"},"cal":{"factory_present":true,"source":"none"}},"channels":[{"id":0,"kind":"analog-input","signal_type":"voltage","unit":"V","resolution_bits":12,"simultaneous":false,"differential":false,"ranges":[{"min":0.000,"max":5.000}],"calibration":{"model":"linear","user_override_supported":true,"slope":1.000000,"intercept":0.000000},"extensions":{}}, ... ]}
 ```
 
 (Truncated — the full response is ~5 KB and contains 16 analog-input + 16 digital-io entries plus the streaming/storage/power/transports/triggers sections.)
