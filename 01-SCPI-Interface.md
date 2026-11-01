@@ -483,14 +483,14 @@ Source is **POSC (24 MHz)** — SYSCLK/SPLL are illegal reference sources (errat
 
 ## WiFi Commands
 
-> **Note:** Commands marked **Requires WiFi powered** return `SCPI_ERROR_EXECUTION_ERROR` when WiFi is disabled (STANDBY mode). Configuration SET commands and queries for settings (SSID?, NETType?, SECurity?) work in any power state. In STA mode with DHCP, `ADDRess?`, `MASK?`, and `GATEway?` return DHCP-assigned values; use the `CONFigure:` variants to read user-configured values.
+> **Note:** Commands marked **Requires WiFi powered** return `SCPI_ERROR_EXECUTION_ERROR` when WiFi is disabled (STANDBY mode). Configuration SET commands and queries for settings (SSID?, NETType?, SECurity?) work in any power state. ⚠ `NETType? 1` is an exception in substance rather than in availability: it is always answered, but it reports the ACTIVE mode, which is `0` whenever the board is not `POWERED_UP` / `POWERED_UP_EXT_DOWN`. Read `NETType?` (or `NETType? 0`) for the configured setting, which is power-independent. In STA mode with DHCP, `ADDRess?`, `MASK?`, and `GATEway?` return DHCP-assigned values; use the `CONFigure:` variants to read user-configured values.
 
 | SCPI Command | Description | Example | Firmware Callback |
 | -- | -- | -- | -- |
 | SYSTem:COMMunicate:LAN:ENAbled? | Get WiFi enabled status (0=disabled, 1=enabled) | SYSTem:COMMunicate:LAN:ENAbled? | SCPI_LANEnabledGet |
 | SYSTem:COMMunicate:LAN:ENAbled | Enable or disable WiFi (0=disable, 1=enable) | SYSTem:COMMunicate:LAN:ENAbled 1 | SCPI_LANEnabledSet |
-| SYSTem:COMMunicate:LAN:NETType? | Get network type: 1 = NETWORK_TYPE_INFRASTRUCTURE <br>4 = NETWORK_TYPE_SOFT_AP | SYSTem:COMMunicate:LAN:NETType? | SCPI_LANNetTypeGet |
-| SYSTem:COMMunicate:LAN:NETType | Set network type: 1 = Infrastructure (connect to router) <br>4 = Soft AP (device creates access point) | SYSTem:COMMunicate:LAN:NETType 1 | SCPI_LANNetTypeSet |
+| SYSTem:COMMunicate:LAN:NETType? `[<which>]` | Get the network mode. Optional `<which>` selects WHICH mode: **0 = staged** (the configured setting; the default when the argument is absent) or **1 = active** (what the radio is actually doing now). Staged returns 1 = NETWORK_TYPE_INFRASTRUCTURE or 4 = NETWORK_TYPE_SOFT_AP. **Active may also return 0, meaning no mode is up** -- the board is not powered up, or the WiFi module is down or mid-reset. Any other `<which>` is rejected with `-224 Illegal parameter value`; a non-numeric `<which>` is rejected with `-104 Data type error`. Neither rejection returns a value. | SYSTem:COMMunicate:LAN:NETType? 1 | SCPI_LANNetModeGet |
+| SYSTem:COMMunicate:LAN:NETType | Set network type: 1 = Infrastructure (connect to router) <br>4 = Soft AP (device creates access point). 0 is invalid and is rejected; the previous mode is left in place. | SYSTem:COMMunicate:LAN:NETType 1 | SCPI_LANNetModeSet |
 | SYSTem:COMMunicate:LAN:ADDRess? | Get actual IP address (DHCP-assigned in STA mode). **Requires WiFi powered.** | SYSTem:COMMunicate:LAN:ADDRess? | SCPI_LANAddrGet |
 | SYSTem:COMMunicate:LAN:ADDRess | Set device IP address | SYSTem:COMMunicate:LAN:ADDRess "192.168.1.100" | SCPI_LANAddrSet |
 | SYSTem:COMMunicate:LAN:CONFigure:ADDRess? | Get configured (pre-DHCP) IP address | SYSTem:COMMunicate:LAN:CONF:ADDR? | SCPI_LANConfAddrGet |
