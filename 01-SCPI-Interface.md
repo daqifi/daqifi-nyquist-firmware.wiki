@@ -1123,7 +1123,7 @@ Listing the working directory itself is unaffected. This interacts with [#725](h
 | SCPI Command | Description | Example | Firmware Callback |
 | -- | -- | -- | -- |
 | SYSTem:STORage:SD:ABORt | Abort an in-progress SD file transfer (GET). Closes the file cleanly. No-op if no transfer is active. | SYST:STOR:SD:ABOR | SCPI_StorageSDAbort |
-| SYSTem:STORage:SD:INFO? | Query SD card identification (CID register). Returns comma-separated fields: MID (manufacturer ID), OID (OEM string), PNM (product name), PRV (product revision M.N), PSN (serial number), MDT (manufacturing date YYYY/MM). Returns SCPI error if no card present or CID unavailable. | SYST:STOR:SD:INFO? | SCPI_StorageSDInfo |
+| SYSTem:STORage:SD:INFO? | Query SD card identification (CID register). Returns comma-separated fields: MID (manufacturer ID), OID (OEM string), PNM (product name), PRV (product revision M.N), PSN (serial number), MDT (manufacturing date YYYY/MM), then two driver fields appended by [#1217](https://github.com/daqifi/daqifi-nyquist-firmware/issues/1217): **CRC** (1 = the card accepted CRC checking (CMD59) on this mount, so a block it captures from bus traffic fails its CRC16 and is not programmed; 0 = not yet initialised) and **RESYNCS** (abandoned writes the driver has resynced since boot, i.e. how often that protection fired; non-zero in the field is worth reporting). Example: `3,"SD","SP32G",8.0,3824815414,2025-03,1,0`. Returns SCPI error if no card present or CID unavailable. | SYST:STOR:SD:INFO? | SCPI_StorageSDInfo |
 
 **SD Card INFO Response Example:**
 ```
