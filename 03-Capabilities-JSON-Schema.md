@@ -117,7 +117,7 @@ The pair `(slope, intercept)` is the authoritative raw→volts conversion; `rang
   "features": {
     "input": true,
     "output": true,
-    "pwm": { "min_freq_hz": 1, "max_freq_hz": 50000, "resolution_bits": 16 }
+    "pwm": { "min_freq_hz": 6, "max_freq_hz": 50000, "resolution_bits": 16 }
   },
   "extensions": {}
 }
@@ -129,7 +129,7 @@ The pair `(slope, intercept)` is the authoritative raw→volts conversion; `rang
 | `features.input` | bool | Channel can be configured as input. |
 | `features.output` | bool | Channel can be configured as output. |
 | `features.pwm` | object \| absent | Present only on PWM-capable channels. On NQ1: channels 0, 3, 4, 5, 6, 7. |
-| `features.pwm.min_freq_hz` | uint | Lowest PWM frequency the channel can produce. |
+| `features.pwm.min_freq_hz` | uint | Lowest PWM frequency the channel can produce: the floor `PWM:CHannel:FREQuency` enforces, derived from the PWM timer clock (16-bit period at /256; 6 Hz at 100 MHz). Firmware before #902 reported a fixed `1` and silently truncated anything below ~6 Hz. |
 | `features.pwm.max_freq_hz` | uint | Highest PWM frequency. |
 | `features.pwm.resolution_bits` | uint | Duty-cycle resolution. |
 

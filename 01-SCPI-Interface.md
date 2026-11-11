@@ -410,7 +410,7 @@ See `docs/PIPELINE_TIMING.md` in the firmware repo for captured timing measureme
 ## PWM Commands
 | SCPI Command | Description | Example | Firmware Callback |
 | -- | -- | -- | -- |
-| PWM:CHannel:FREQuency | Sets the Frequency of a PWM channel (0,3,4,5,6,7) in Hz | PWM:CHannel:FREQuency 0,10000 | SCPI_PWMChannelFrequencySet |
+| PWM:CHannel:FREQuency | Sets the Frequency of a PWM channel (0,3,4,5,6,7) in Hz. All PWM channels share one timer, so this sets every channel. Below the floor reported as `min_freq_hz` in `CONF:CAP:JSON?` (6 Hz at 100 MHz) it is refused with `-222` and nothing changes (#902). | PWM:CHannel:FREQuency 0,10000 | SCPI_PWMChannelFrequencySet |
 | PWM:CHannel:FREQuency? | Gets the PWM frequencty in Hz. Parameter passed is the PWM channel number. | PWM:CHannel:FREQuency? 0 | SCPI_PWMChannelFrequencyGet |
 | PWM:CHannel:DUTY | Sets the duty cycle of a PWM channel in percentage | PWM:CHannel:DUTY 0,50 | SCPI_PWMChannelDUTYSet |
 | PWM:CHannel:DUTY? | Gets the duty cycle of a PWM channel in percentage. Parameter passed is the PWM channel number. | PWM:CHannel:DUTY? 0 | SCPI_PWMChannelDUTYGet |
