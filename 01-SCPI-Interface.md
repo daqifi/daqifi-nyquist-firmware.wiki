@@ -513,7 +513,7 @@ Source is **POSC (24 MHz)** — SYSCLK/SPLL are illegal reference sources (errat
 | SYSTem:COMMunicate:LAN:CONnected? | Get the WiFi link state as a bare mnemonic — one of `INIT`, `INITFAULT`, `NOLINK`, `APIDLE`, `CONNECTED`. Distinguishes a WINC stuck at INIT from a soft-AP that is up and beaconing, which no other query could ([#951](https://github.com/daqifi/daqifi-nyquist-firmware/issues/951)). See [CONnected? Response Values](#systemcommunicatelanconnected-response-values) for the per-value contract. **Requires WiFi powered** — returns `-200` when WiFi is disabled or deinitialised, like every other LAN getter. | SYSTem:COMMunicate:LAN:CONnected? | SCPI_LANConnectedGet |
 | SYSTem:COMMunicate:LAN:HOST? | Get device hostname (returns runtime hostname with MAC suffix, e.g. "DAQiFi-95A7") | SYSTem:COMMunicate:LAN:HOST? | SCPI_LANHostnameGet |
 | SYSTem:COMMunicate:LAN:HOST | Set device hostname (not implemented) | - | SCPI_NotImplemented | 
-| SYSTem:COMMunicate:LAN:SSID? | Get WiFi SSID | SYSTem:COMMunicate:LAN:SSID? | SCPI_LANSsidGet |
+| SYSTem:COMMunicate:LAN:SSID? | Get WiFi SSID. Returns an empty string (`""`) while the SSID is the bare default `DAQiFi` and its MAC suffix has not been applied yet — e.g. the first ~1–3 s after boot, or while WiFi is unpowered (STANDBY) — because the device never broadcasts the unsuffixed name (#1266). SYSInfoPB field 58 (`ssid`) follows the same rule. | SYSTem:COMMunicate:LAN:SSID? | SCPI_LANSsidGet |
 | SYSTem:COMMunicate:LAN:SSID | Set WiFi SSID to connect to | SYSTem:COMMunicate:LAN:SSID "MyNetwork" | SCPI_LANSsidSet |
 | SYSTem:COMMunicate:LAN:SSIDSTR? | Get WiFi signal strength (RSSI %). **Requires WiFi powered.** | SYSTem:COMMunicate:LAN:SSIDSTR? | SCPI_LANSsidStrengthGet |
 | SYSTem:COMMunicate:LAN:AvSSIDScan | **NOT IMPLEMENTED — returns `-113 Undefined header`.** AP scanning is not implemented. (Original description: Scan for available WiFi networks (not implemented)) | - | SCPI_NotImplemented |
@@ -607,7 +607,7 @@ When the SSID or hostname is the bare default "DAQiFi", the firmware automatical
 - **AP SSID**: The broadcast network name visible to WiFi clients
 - **DHCP hostname**: The device name reported to routers and network discovery tools (DHCP Option 12)
 
-The suffix is applied on every WiFi init and reinit (including after `APPLY`), so factory resets and default values always get the suffix. User-customized values (anything other than bare "DAQiFi") are preserved without modification. The `HOST?` and `SSID?` queries return the suffixed values.
+The suffix is applied on every WiFi init and reinit (including after `APPLY`), so factory resets and default values always get the suffix. User-customized values (anything other than bare "DAQiFi") are preserved without modification. The `HOST?` and `SSID?` queries return the suffixed values. Until the suffix has been applied (WiFi unpowered, or the first seconds after boot), `SSID?` and SYSInfoPB field 58 return empty rather than the bare default (#1266).
 
 ## iperf2 Commands
 
