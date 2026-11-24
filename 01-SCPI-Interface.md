@@ -687,6 +687,12 @@ The suffix is applied on every WiFi init and reinit (including after `APPLY`), s
 | CONFigure:ADC:SAMC:SHARed | Set the acquisition time (SAMC) for the shared MODULE7 scan, in TAD units, range 0–1023. Same formula, same mid-stream rejection as the dedicated variant. This value feeds the #539 scan-busy frequency bound, so raising it lowers the maximum admissible streaming rate. | CONFigure:ADC:SAMC:SHARed 4 | SCPI_ADCSamcSharedSet |
 | CONFigure:ADC:SAMC:SHARed? | Query the shared-scan acquisition SAMC value. | CONFigure:ADC:SAMC:SHARed? | SCPI_ADCSamcSharedGet |
 
+### ADC channel argument errors
+
+**From [#888](https://github.com/daqifi/daqifi-nyquist-firmware/issues/888) ([fw#1137](https://github.com/daqifi/daqifi-nyquist-firmware/pull/1137)).** A channel number that this board does not have is refused with exactly one `-222` in the error queue, plus a `SYSTem:LOG?` line naming the command and the channel (`<command>: channel <n> not addressable`). This covers `MEASure:VOLTage:DC?`, the two-argument form of `CONFigure:ADC:CHANnel` (and `ENAble:VOLTage:DC`), their query forms with a channel argument, `CONFigure:ADC:SINGleend` and its query, and `CONFigure:ADC:CHANCALM`/`CHANCALB` and their queries. Earlier firmware answered a generic `-200` and logged nothing on seven of these nine paths; `MEASure:VOLTage:DC?` already answered `-222` but logged nothing, and `CONFigure:ADC:CHANnel` already did both.
+
+The same change makes an absent or malformed required argument queue one error instead of two on `SYSTem:WIFI:IPERF:TCPClient`, `SYSTem:WIFI:IPERF:UDPClient`, `SYSTem:DEVice:NAME`, `SYSTem:STORage:SD:MAXSize`, `SYSTem:STORage:SD:MINFree`, `SYSTem:STORage:SD:CRC` and `SYSTem:STORage:SD:BENCHmark`. The entry that remains is the parser's own, for example `-109` for a missing argument. Earlier firmware followed it with a second code (`-109` or `-224`).
+
 ### ADC Hardware Threshold Alarms (#670)
 
 Hardware analog threshold alarms use the PIC32MZ ADCHS digital comparators to watch an ADC channel against raw-code limits and latch a trip in hardware — no host polling, no streaming samples consumed. Up to 6 alarms (one per comparator unit). Supported on MC12b (NQ1/NQ2) channels whose ADC input is AN < 32; channels on AN ≥ 32 are rejected with a clear message. The trip counter and latch persist past `SYSTem:STReam:STOP` and are cleared by `CONFigure:ADC:THREshold:CLEar`. A latched alarm also sets QUES condition bit 14 (Analog Limit). Threshold changes are rejected while streaming (the session config is frozen at start).
