@@ -865,6 +865,9 @@ The legacy aliases in the right-hand column will not be removed without a separa
 | DioDroppedSamplesSteady | uint32 | Post-grace subset of `DioDroppedSamples`. See **Steady counters** below. |
 | CircularBufferEndBytes | uint32 | Bytes still sitting in the WiFi circular buffer at Stop — data produced but never drained to the wire. |
 | UsbBytesSent | uint64 | Bytes handed to the USB CDC wire (`UsbCdc_GetWireBytesSent()`). |
+| UsbWriteStalled | 0/1 | 1 while the USB write-stall latch is set: a write or flush waited past its timeout, so later waits return at once and new stream data is dropped and counted. Cleared by the stuck transfer's completion or a DTR assert. Readable over TCP while USB is not answering (`UsbCdc_GetWriteStallState()`). |
+| UsbWriteInFlight | 0/1 | 1 while a USB transfer is still waiting for its completion; nothing new, a SCPI reply included, goes out on USB until it completes. |
+| UsbWriteStallAgeMs | uint32 | Milliseconds since the latch was set, 0 while it is clear. Can read 0 for up to one tick after the latch is set. |
 | WifiCirbufProduced | uint32 | Cumulative bytes written INTO the WiFi circular buffer (`wCirbuf.producedBytes`). |
 | WifiCirbufConsumed | uint32 | Cumulative bytes read OUT of the WiFi circular buffer (`wCirbuf.consumedBytes`). `Produced − Consumed` is the current backlog. |
 | WifiCirbufBufSize | uint32 | Current WiFi circular buffer capacity in bytes (`wCirbuf.buf_size`) — varies with auto-balance. |
