@@ -757,7 +757,7 @@ Modes (raw 12-bit codes 0–4095): `0`=off, `1`=below (fires when DATA < lo), `2
 **Notes:**
 - Applied systemwide: CSV streaming, JSON streaming, and SCPI voltage queries (`MEAS:VOLT:DC?`, `SOUR:VOLT:LEV?`)
 - Protobuf streaming is unaffected
-- **Refused while streaming (`-221`) since [#1353](https://github.com/daqifi/daqifi-nyquist-firmware/issues/1353): stop first.** This is a behaviour change: earlier firmware allowed it mid-stream and applied it on the next encoded sample. `CONFigure:VOLTage:PRECision?` is still allowed mid-stream.
+- **Refused while streaming: stop first.** Precision is an input to the session's rate cap, so it cannot change mid-session (#832). Earlier firmware refused it with `-200`; since [#1353](https://github.com/daqifi/daqifi-nyquist-firmware/issues/1353) the mid-stream gate refuses it first, with `-221`. `CONFigure:VOLTage:PRECision?` is allowed mid-stream.
 - Use `CONF:DATA:SAVE` to persist across reboots; otherwise resets to board default
 
 ## SPI Commands
@@ -807,8 +807,7 @@ transport's error queue, and the command has no effect. Stop the stream first
   transport writes an in-band line, because the new session's interface is not
   settled until it arms. A START's own errors are still written on its own
   transport. Idle behaviour is unchanged.
-- **Behaviour changes.** `CONFigure:VOLTage:PRECision` (the setter) was allowed
-  mid-stream before #1353 and is now refused: stop first. Every SD command
+- **Behaviour changes.** Every SD command
   except `ENAble?` and `MAXSize?` is refused mid-stream, whatever the
   interface (see the SD `SUSPENDED` section). `SCPI_RejectCfgClaim` answers
   `-221` (it was `-200`), so a setter gets one refusal code whichever layer
