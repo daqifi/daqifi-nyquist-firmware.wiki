@@ -235,7 +235,7 @@ resorting to a reboot.
 | SYSTem:POWer:SOURce? | Get external power source type (0=none, 1=unknown, 2=1A charger, 3=2A charger, 4=USB 100mA, 5=USB 500mA) | SYSTem:POWer:SOURce? | SCPI_PowerSourceGet |
 | SYSTem:BAT:LEVel? | Get battery charge level percentage (0-100). Returns -1 when device is in STANDBY mode (battery monitoring inactive) | SYSTem:BAT:LEVel? | SCPI_BatteryLevelGet |
 | SYSTem:POWer:STATe? | Get power state. Returns binary values:<br>• **0** = STANDBY (device in low-power mode)<br>&nbsp;&nbsp;- On USB power: MCU remains on, 3.3V rail enabled<br>&nbsp;&nbsp;- On battery power: MCU powers off to save battery<br>• **1** = POWERED (device fully operational)<br>&nbsp;&nbsp;- Maps to internal states POWERED_UP or POWERED_UP_EXT_DOWN<br>&nbsp;&nbsp;- All systems operational, ADC readings valid<br><br>Device automatically manages 3.3V rail to prevent power loss on USB disconnect | SYSTem:POWer:STATe? | SCPI_GetPowerState |
-| SYSTem:POWer:STATe | Set power state:<br>• **0** = STANDBY (low-power mode)<br>• **1** = POWERED (fully operational) | SYSTem:POWer:STATe 1 | SCPI_SetPowerState |
+| SYSTem:POWer:STATe | Set power state:<br>• **0** = STANDBY (low-power mode)<br>• **1** = POWERED (fully operational)<br>While streaming, only `0` is allowed (standby ends the session); `1` and `2` are refused with `-221` ([#1353](https://github.com/daqifi/daqifi-nyquist-firmware/issues/1353)). | SYSTem:POWer:STATe 1 | SCPI_SetPowerState |
 | SYSTem:POWer:OTG? | **NOT IMPLEMENTED — returns `-113 Undefined header`.** OTG is managed automatically by the power system; see the setter row. (Original description: Get OTG boost mode status (0=off, 1=on)) | SYSTem:POWer:OTG? | SCPI_GetOTGMode |
 | SYSTem:POWer:OTG | **NOT IMPLEMENTED — returns `-113 Undefined header`.** OTG is managed automatically by the power system — always disabled when external power is present, and board-configuration controlled on battery — so manual control is deliberately not exposed. (Original description: Set OTG boost mode:<br>• **0** = Disable OTG<br>• **1** = Enable battery boost operation<br><br>**Notes:**<br>• OTG provides 5V output from battery<br>• Cannot be enabled while USB is connected<br>• Disable when no longer needed to save battery) | SYSTem:POWer:OTG 1 | SCPI_SetOTGMode |
 | SYSTem:FORce5V5POWer:STATe | Force enable/disable external 5V supply (overrides automatic control) | SYSTem:FORce5V5POWer:STATe 1 | SCPI_Force5v5PowerStateSet |
@@ -256,6 +256,8 @@ the card's state machine entirely.
 
 Every SD command in that window is refused with `-200`. This is a **gate, not
 a fault** — nothing is wrong with the card, and nothing needs resetting.
+
+**Since [#1353](https://github.com/daqifi/daqifi-nyquist-firmware/issues/1353)**, the mid-stream command gate refuses SD commands (`-221`) before they reach this check, during ANY live session, so over SCPI the `SUSPENDED` refusal below is no longer what a client sees. `SYSTem:DIAGnostic:SPIBus?` (allowed mid-stream) still reports `SUSPENDED`. The text below describes the SD task's own behaviour.
 
 ```
 SYST:STR:INTerface 1
@@ -331,7 +333,7 @@ Hardware-timestamped edge capture on a DIO input, via the PIC32 external-interru
 | INT3 | 5, 7, 15 |
 | INT4 | 2, 4, 6, 14 |
 
-A pin outside this map, or a second pin on an already-used unit, is rejected with `-200 Execution error` (reason via `SYSTem:LOG?`). Arming and disarming are **rejected while streaming** — that would change PPS/ownership mid-session — but reads are always allowed.
+A pin outside this map, or a second pin on an already-used unit, is rejected with `-200 Execution error` (reason via `SYSTem:LOG?`). Arming and disarming are **rejected while streaming** (`-221`, the #1353 gate) — that would change PPS/ownership mid-session — but the reads (`DIO:EVENt:COUNt?`, `NEXT?`, `ENAble?`) stay allowed mid-stream: they are in the "allowed while streaming" table.
 
 **Storm guard.** A pin producing more than 32 edges in a 1 ms window is **auto-muted** so an oscillating input cannot starve the CPU. A muted pin stays armed and reports its mode as a **negative** number (`-1`/`-2`/`-3`), which is how you distinguish "firmware muted this" from "the signal stopped" (mode > 0, count simply not advancing).
 
@@ -355,7 +357,7 @@ Two totalizer units exist, so at most **2 pins** can count at once:
 | T8CK | 3, 12 |
 | T9CK | 0, 11 |
 
-As with edge events, arming and disarming are rejected while streaming; reads and `CLEar` are always allowed.
+As with edge events, arming and disarming are rejected while streaming (`-221`); the reads and `DIO:COUNter:CLEar` stay allowed mid-stream ("allowed while streaming" table; `CLEar` as a live-measurement clear).
 
 | SCPI Command | Description | Example | Firmware Callback |
 | -- | -- | -- | -- |
@@ -666,20 +668,20 @@ The suffix is applied on every WiFi init and reinit (including after `APPLY`), s
 | CONFigure:ADC:OBDiag? | Query whether on-board diagnostic monitoring is enabled (`0`/`1`). | CONFigure:ADC:OBDiag? | SCPI_ADCOnboardDiagGet | 
 | ENAble:VOLTage:DC | Enable/disable ADC channels for voltage measurement | Enable Ch0: ENAble:VOLTage:DC 0,1<br>Enable Ch1: ENAble:VOLTage:DC 1,1<br>Enable all: ENAble:VOLTage:DC 65535 | SCPI_ADCChanEnableSet | 
 | ENAble:VOLTage:DC? | Get channel enable status | ENAble:VOLTage:DC? 0 | SCPI_ADCChanEnableGet | 
-| CONFigure:ADC:SINGleend | Set channel to single-ended (1) or differential (0) mode (if device supports it). Rejected while streaming (`-200`). | CONFigure:ADC:SINGleend 0,1 | SCPI_ADCChanSingleEndSet | 
+| CONFigure:ADC:SINGleend | Set channel to single-ended (1) or differential (0) mode (if device supports it). Rejected while streaming (`-221`). | CONFigure:ADC:SINGleend 0,1 | SCPI_ADCChanSingleEndSet | 
 | CONFigure:ADC:SINGleend? | Get channel single-ended/differential setting | CONFigure:ADC:SINGleend? 0 | SCPI_ADCChanSingleEndGet | 
-| CONFigure:ADC:RANGe | Set the AD7609 module's voltage range: `0`=±5V, `1`=±10V. One argument, module-wide -- not per-channel. Rejected while streaming (`-200`). | CONFigure:ADC:RANGe 1 | SCPI_ADCChanRangeSet | 
+| CONFigure:ADC:RANGe | Set the AD7609 module's voltage range: `0`=±5V, `1`=±10V. One argument, module-wide -- not per-channel. Rejected while streaming (`-221`). | CONFigure:ADC:RANGe 1 | SCPI_ADCChanRangeSet | 
 | CONFigure:ADC:RANGe? | Get the AD7609 module's voltage range (`0`=±5V, `1`=±10V). Takes no argument -- the range is per-module, not per-channel. | CONFigure:ADC:RANGe? | SCPI_ADCChanRangeGet | 
 | CONFigure:ADC:CHANnel | Enable/disable ADC channel (alias for ENAble:VOLTage:DC for backwards compatibility) | CONFigure:ADC:CHANnel 0,1 | SCPI_ADCChanEnableSet | 
 | CONFigure:ADC:CHANnel? | Get channel enable status (alias for ENAble:VOLTage:DC? for backwards compatibility) | CONFigure:ADC:CHANnel? 0 | SCPI_ADCChanEnableGet | 
-| CONFigure:ADC:CHANCALM | Sets the m (slope) calibration value on a single channel. Rejected while streaming (`-200`). Rejects a non-finite value -- NaN, or an overflowing literal such as `1e400` -- with `-222` ([#1154](https://github.com/daqifi/daqifi-nyquist-firmware/issues/1154)); a finite value, however large, is still accepted, and no other magnitude bound is enforced. Respelled all-caps in [#907](https://github.com/daqifi/daqifi-nyquist-firmware/issues/907) -- the node started lowercase (`chanCALM`), which gave it an EMPTY short form (only the full 8-character spelling was ever legal, silently); all-caps honestly declares "exactly one legal spelling" per the SCPI Abbreviation Rule above. `compareStr` is case-insensitive, so the pre-#907 spelling `CONFigure:ADC:chanCALM` (same letters) still works unchanged. | CONFigure:ADC:CHANCALM 0,1.0023 | SCPI_ADCChanCalmSet | 
-| CONFigure:ADC:CHANCALB | Sets the b (intercept) calibration value on a single channel. Rejected while streaming (`-200`). Rejects a non-finite value -- NaN, or an overflowing literal such as `1e400` -- with `-222` ([#1154](https://github.com/daqifi/daqifi-nyquist-firmware/issues/1154)); a finite value, however large, is still accepted, and no other magnitude bound is enforced. Same all-caps respelling as the row above ([#907](https://github.com/daqifi/daqifi-nyquist-firmware/issues/907)); `CONFigure:ADC:chanCALB` still works. | CONFigure:ADC:CHANCALB 0,0.0012 | SCPI_ADCChanCalbSet | 
+| CONFigure:ADC:CHANCALM | Sets the m (slope) calibration value on a single channel. Rejected while streaming (`-221`). Rejects a non-finite value -- NaN, or an overflowing literal such as `1e400` -- with `-222` ([#1154](https://github.com/daqifi/daqifi-nyquist-firmware/issues/1154)); a finite value, however large, is still accepted, and no other magnitude bound is enforced. Respelled all-caps in [#907](https://github.com/daqifi/daqifi-nyquist-firmware/issues/907) -- the node started lowercase (`chanCALM`), which gave it an EMPTY short form (only the full 8-character spelling was ever legal, silently); all-caps honestly declares "exactly one legal spelling" per the SCPI Abbreviation Rule above. `compareStr` is case-insensitive, so the pre-#907 spelling `CONFigure:ADC:chanCALM` (same letters) still works unchanged. | CONFigure:ADC:CHANCALM 0,1.0023 | SCPI_ADCChanCalmSet | 
+| CONFigure:ADC:CHANCALB | Sets the b (intercept) calibration value on a single channel. Rejected while streaming (`-221`). Rejects a non-finite value -- NaN, or an overflowing literal such as `1e400` -- with `-222` ([#1154](https://github.com/daqifi/daqifi-nyquist-firmware/issues/1154)); a finite value, however large, is still accepted, and no other magnitude bound is enforced. Same all-caps respelling as the row above ([#907](https://github.com/daqifi/daqifi-nyquist-firmware/issues/907)); `CONFigure:ADC:chanCALB` still works. | CONFigure:ADC:CHANCALB 0,0.0012 | SCPI_ADCChanCalbSet | 
 | CONFigure:ADC:CHANCALM? | Gets the m (slope) calibration value for a channel. Same all-caps respelling ([#907](https://github.com/daqifi/daqifi-nyquist-firmware/issues/907)); `CONFigure:ADC:chanCALM?` still works. | CONFigure:ADC:CHANCALM? 0 | SCPI_ADCChanCalmGet | 
 | CONFigure:ADC:CHANCALB? | Gets the b (intercept) calibration value for a channel. Same all-caps respelling ([#907](https://github.com/daqifi/daqifi-nyquist-firmware/issues/907)); `CONFigure:ADC:chanCALB?` still works. | CONFigure:ADC:CHANCALB? 0 | SCPI_ADCChanCalbGet | 
-| CONFigure:ADC:SAVEcal | Saves current user calibration values for all channels to NVM. Rejected while streaming (`-200`). | CONFigure:ADC:SAVEcal | SCPI_ADCCalSave | 
-| CONFigure:ADC:SAVEFcal | Saves current calibration as factory values (use with caution). Rejected while streaming (`-200`). | CONFigure:ADC:SAVEFcal | SCPI_ADCCalFSave | 
-| CONFigure:ADC:LOADcal | Loads user calibration values from NVM. Rejected while streaming (`-200`). | CONFigure:ADC:LOADcal | SCPI_ADCCalLoad | 
-| CONFigure:ADC:LOADFcal | Loads factory calibration values from NVM. Rejected while streaming (`-200`). | CONFigure:ADC:LOADFcal | SCPI_ADCCalFLoad | 
+| CONFigure:ADC:SAVEcal | Saves current user calibration values for all channels to NVM. Rejected while streaming (`-221`). | CONFigure:ADC:SAVEcal | SCPI_ADCCalSave | 
+| CONFigure:ADC:SAVEFcal | Saves current calibration as factory values (use with caution). Rejected while streaming (`-221`). | CONFigure:ADC:SAVEFcal | SCPI_ADCCalFSave | 
+| CONFigure:ADC:LOADcal | Loads user calibration values from NVM. Rejected while streaming (`-221`). | CONFigure:ADC:LOADcal | SCPI_ADCCalLoad | 
+| CONFigure:ADC:LOADFcal | Loads factory calibration values from NVM. Rejected while streaming (`-221`). | CONFigure:ADC:LOADFcal | SCPI_ADCCalFLoad | 
 | CONFigure:ADC:USECal | Select factory (0) or user (1) calibration values | CONFigure:ADC:USECal 1 | SCPI_ADCUseCalSet | 
 | CONFigure:ADC:USECal? | Get calibration mode: factory (0) or user (1) | CONFigure:ADC:USECal? | SCPI_ADCUseCalGet |
 | CONFigure:ADC:SAMC:DEDicated | Set the acquisition time (SAMC) for the dedicated Type-1 ADC modules, in TAD units, range 0–1023. Acquisition = `(SAMC+2) x TAD`, TAD = 100 ns at the current clock configuration. **Rejected while streaming is enabled or running** — SAMC feeds the live scan-rate bound, so a mid-stream change would invalidate the cap the session was admitted under. | CONFigure:ADC:SAMC:DEDicated 4 | SCPI_ADCSamcDedicatedSet |
@@ -703,7 +705,7 @@ Modes (raw 12-bit codes 0–4095): `0`=off, `1`=below (fires when DATA < lo), `2
 | -- | -- | -- | -- |
 | CONFigure:ADC:THREshold | Arm/disarm a threshold alarm: channel,mode(0–4),lo,hi (raw codes). Mode 0 disarms. | CONFigure:ADC:THREshold 1,2,0,2048 | SCPI_ADCThresholdSet |
 | CONFigure:ADC:THREshold? | Query a channel's alarm: returns mode,lo,hi,tripCount,latched (all 0 if none) | CONFigure:ADC:THREshold? 1 | SCPI_ADCThresholdGet |
-| CONFigure:ADC:THREshold:CLEar | Clear latch + trip counter. Optional channel arg; no arg = all channels. Deliberately **NOT** rejected while streaming, unlike CONFigure:ADC:THREshold above -- it clears a latch/counter rather than a conversion input, and is the only way to re-arm a live alarm during a run. | CONFigure:ADC:THREshold:CLEar | SCPI_ADCThresholdClear |
+| CONFigure:ADC:THREshold:CLEar | Clear latch + trip counter. Optional channel arg; no arg = all channels. Deliberately **NOT** rejected while streaming, unlike CONFigure:ADC:THREshold above -- it clears a latch/counter rather than a conversion input, and is the only way to re-arm a live alarm during a run. The #1353 gate keeps it allowed as a live-measurement clear ("allowed while streaming" table); `CONFigure:ADC:THREshold?` is allowed too. | CONFigure:ADC:THREshold:CLEar | SCPI_ADCThresholdClear |
 
 ## Capabilities Discovery
 | SCPI Command | Description | Example | Firmware Callback |
@@ -755,7 +757,7 @@ Modes (raw 12-bit codes 0–4095): `0`=off, `1`=below (fires when DATA < lo), `2
 **Notes:**
 - Applied systemwide: CSV streaming, JSON streaming, and SCPI voltage queries (`MEAS:VOLT:DC?`, `SOUR:VOLT:LEV?`)
 - Protobuf streaming is unaffected
-- Can be changed while streaming is active; takes effect on the next encoded sample
+- **Refused while streaming (`-221`) since [#1353](https://github.com/daqifi/daqifi-nyquist-firmware/issues/1353): stop first.** This is a behaviour change: earlier firmware allowed it mid-stream and applied it on the next encoded sample. `CONFigure:VOLTage:PRECision?` is still allowed mid-stream.
 - Use `CONF:DATA:SAVE` to persist across reboots; otherwise resets to board default
 
 ## SPI Commands
@@ -786,10 +788,106 @@ The four migration PRs were named-only renames in `STATS` / `TESTpattern` / `LOG
 
 The legacy aliases in the right-hand column will not be removed without a separate, scheduled deprecation cycle (months out, with explicit comm to client maintainers).
 
+### Commands allowed while streaming ([#1353](https://github.com/daqifi/daqifi-nyquist-firmware/issues/1353))
+
+While a streaming session is live (armed, running, starting or stopping), the
+firmware refuses every command that is **not** in the table below, before the
+command runs. The refusal is `-221 Settings conflict` on the issuing
+transport's error queue, and the command has no effect. Stop the stream first
+(`SYSTem:STReam:STOP`). When idle, every command behaves as before.
+
+- **Visibility.** The first refusal of a session is logged (`SYSTem:LOG?`,
+  `<command> refused: not allowed mid-stream (stop first)`); every refusal is
+  counted in `SYSTem:STReam:STATS?`'s `MidStreamRefusals`.
+- **Quiet in-band errors.** While USB carries the stream (`USB` or
+  `UsbAndSd`), errors on USB are not echoed as `**ERROR: ...` lines into the
+  data stream; the same holds for TCP while the stream goes over WiFi. The
+  error stays on the queue: read it with `SYSTem:ERRor?`. While the **other**
+  transport holds the session-start claim (a START before it arms), neither
+  transport writes an in-band line, because the new session's interface is not
+  settled until it arms. A START's own errors are still written on its own
+  transport. Idle behaviour is unchanged.
+- **Behaviour changes.** `CONFigure:VOLTage:PRECision` (the setter) was allowed
+  mid-stream before #1353 and is now refused: stop first. Every SD command
+  except `ENAble?` and `MAXSize?` is refused mid-stream, whatever the
+  interface (see the SD `SUSPENDED` section). `SCPI_RejectCfgClaim` answers
+  `-221` (it was `-200`), so a setter gets one refusal code whichever layer
+  refused it.
+- **START while streaming** is allowed only as a restart: it stops the
+  running session and starts a new one. It can also be refused `BUSY` while a
+  command that is not allowed mid-stream is still executing on the other
+  transport; retry.
+
+| Allowed while streaming | Tag | Notes |
+|---|---|---|
+| `*IDN?` | `STREAM_OK` | State read: touches no bus, heap or SD path |
+| `SYSTem:ERRor?` | `STREAM_OK` | State read: touches no bus, heap or SD path |
+| `SYSTem:ERRor:NEXT?` | `STREAM_OK` | State read: touches no bus, heap or SD path |
+| `SYSTem:ERRor:COUNt?` | `STREAM_OK` | State read: touches no bus, heap or SD path |
+| `STATus:QUEStionable?` | `STREAM_OK` | State read: touches no bus, heap or SD path |
+| `STATus:QUEStionable:EVENt?` | `STREAM_OK` | State read: touches no bus, heap or SD path |
+| `SYSTem:LOG?` | `STREAM_OK` | State read: touches no bus, heap or SD path |
+| `SYSTem:ECHO?` | `STREAM_OK` | State read: touches no bus, heap or SD path |
+| `STATus:OPERation?` | `STREAM_OK` | State read: touches no bus, heap or SD path |
+| `STATus:OPERation:EVENt?` | `STREAM_OK` | State read: touches no bus, heap or SD path |
+| `STATus:OPERation:CONDition?` | `STREAM_OK` | State read: touches no bus, heap or SD path |
+| `STATus:QUEStionable:CONDition?` | `STREAM_OK` | State read: touches no bus, heap or SD path |
+| `SYSTem:POWer:SOURce?` | `STREAM_OK` | State read: touches no bus, heap or SD path |
+| `SYSTem:BAT:LEVel?` | `STREAM_OK` | State read: touches no bus, heap or SD path |
+| `SYSTem:POWer:STATe?` | `STREAM_OK` | State read: touches no bus, heap or SD path |
+| `SYSTem:POWer:STATe` | `STANDBY` | Value `0` (standby) only: it ends the session, like a stop. `1` and `2` are refused with `-221` |
+| `DIO:PORt:DIRection` | `STREAM_OK` | Output write or its read (outputs are allowed mid-stream) |
+| `DIO:PORt:DIRection?` | `STREAM_OK` | Output write or its read (outputs are allowed mid-stream) |
+| `DIO:PORt:STATe` | `STREAM_OK` | Output write or its read (outputs are allowed mid-stream) |
+| `DIO:PORt:STATe?` | `STREAM_OK` | Output write or its read (outputs are allowed mid-stream) |
+| `DIO:PORt:ENAble?` | `STREAM_OK` | State read: touches no bus, heap or SD path |
+| `DIO:EVENt:ENAble?` | `STREAM_OK` | State read: touches no bus, heap or SD path |
+| `DIO:EVENt:COUNt?` | `STREAM_OK` | State read: touches no bus, heap or SD path |
+| `DIO:EVENt:NEXT?` | `STREAM_OK` | State read: touches no bus, heap or SD path |
+| `DIO:COUNter:ENAble?` | `STREAM_OK` | State read: touches no bus, heap or SD path |
+| `DIO:COUNter?` | `STREAM_OK` | State read: touches no bus, heap or SD path |
+| `DIO:COUNter:CLEar` | `STREAM_OK` | Live-measurement clear: zeroes a running totalizer |
+| `PWM:CHannel:ENable` | `STREAM_OK` | Output write or its read (outputs are allowed mid-stream) |
+| `PWM:CHannel:ENable?` | `STREAM_OK` | Output write or its read (outputs are allowed mid-stream) |
+| `PWM:CHannel:FREQuency` | `STREAM_OK` | Output write or its read (outputs are allowed mid-stream) |
+| `PWM:CHannel:FREQuency?` | `STREAM_OK` | Output write or its read (outputs are allowed mid-stream) |
+| `PWM:CHannel:DUTY` | `STREAM_OK` | Output write or its read (outputs are allowed mid-stream) |
+| `PWM:CHannel:DUTY?` | `STREAM_OK` | Output write or its read (outputs are allowed mid-stream) |
+| `SYSTem:COMMunicate:LAN:ENAbled?` | `STREAM_OK` | State read: touches no bus, heap or SD path |
+| `SYSTem:COMMunicate:LAN:POWer?` | `STREAM_OK` | State read: touches no bus, heap or SD path |
+| `SYSTem:COMMunicate:LAN:NETType?` | `STREAM_OK` | State read: touches no bus, heap or SD path |
+| `SYSTem:COMMunicate:LAN:ADDRess?` | `STREAM_OK` | State read: touches no bus, heap or SD path |
+| `SYSTem:COMMunicate:LAN:CONnected?` | `STREAM_OK` | State read: touches no bus, heap or SD path |
+| `SYSTem:COMMunicate:LAN:SSID?` | `STREAM_OK` | State read: touches no bus, heap or SD path |
+| `CONFigure:ADC:CHANCALM?` | `STREAM_OK` | State read: touches no bus, heap or SD path |
+| `CONFigure:ADC:CHANCALB?` | `STREAM_OK` | State read: touches no bus, heap or SD path |
+| `CONFigure:ADC:THREshold?` | `STREAM_OK` | State read: touches no bus, heap or SD path |
+| `CONFigure:ADC:THREshold:CLEar` | `STREAM_OK` | Live-measurement clear: the only way to re-arm a latched #670 alarm during a run |
+| `CONFigure:VOLTage:PRECision?` | `STREAM_OK` | The read is allowed; the setter is refused mid-stream (stop first) |
+| `SOURce:VOLTage:LEVel` | `STREAM_OK` | Output write or its read (outputs are allowed mid-stream) |
+| `SOURce:VOLTage:LEVel?` | `STREAM_OK` | Output write or its read (outputs are allowed mid-stream) |
+| `CONFigure:DAC:UPDATE` | `STREAM_OK` | Output write or its read (outputs are allowed mid-stream) |
+| `SYSTem:STReam:START` | `SESSION` | A START while streaming is allowed only as a restart: it stops the running session and starts a new one |
+| `SYSTem:STReam:START?` | `STREAM_OK` | State read: touches no bus, heap or SD path |
+| `SYSTem:STReam:STOP` | `STREAM_OK` | Stop: always works |
+| `SYSTem:STReam:DATA?` | `STREAM_OK` | State read: touches no bus, heap or SD path |
+| `SYSTem:StartStreamData` | `SESSION` | Legacy alias of `SYSTem:STReam:START`; same restart-only rule |
+| `SYSTem:StopStreamData` | `STREAM_OK` | Stop: always works |
+| `SYSTem:StreamData?` | `STREAM_OK` | State read: touches no bus, heap or SD path |
+| `SYSTem:STReam:FORmat?` | `STREAM_OK` | State read: touches no bus, heap or SD path |
+| `SYSTem:STReam:INTerface?` | `STREAM_OK` | State read: touches no bus, heap or SD path |
+| `SYSTem:STReam:STATS?` | `STREAM_OK` | State read: touches no bus, heap or SD path |
+| `SYSTem:STReam:STATS:CLEar` | `STREAM_OK` | Live-measurement clear: zeroes the session's counters |
+| `SYSTem:STReam:THRoughput` | `SESSION` | Holds the session-start claim for its whole run, so other transports' untagged commands are refused throughout |
+| `SYSTem:STReam:WIFI:FINd?` | `SESSION` | Holds the session-start claim for its whole sweep, so other transports' untagged commands are refused throughout |
+| `SYSTem:DIAGnostic:SPIBus?` | `STREAM_OK` | State read: touches no bus, heap or SD path |
+| `SYSTem:STORage:SD:ENAble?` | `STREAM_OK` | State read only; every other SD command is refused mid-stream |
+| `SYSTem:STORage:SD:MAXSize?` | `STREAM_OK` | State read only; the setter is refused mid-stream |
+
 ### Command Reference
 | SCPI Command | Description | Example | Firmware Callback |
 | -- | -- | -- | -- |
-| SYSTem:STReam:START | Start streaming enabled channels at specified frequency. `SYSTem:STReam:START 0` is the disable form, and since [#860](https://github.com/daqifi/daqifi-nyquist-firmware/issues/860) it performs the **same complete teardown as `SYSTem:STReam:STOP`** — it closes an open SD log file (with the bounded wait for the manager to drain) and clears the streaming `OPER` condition bits (4 Measuring, 10 SD Logging), not just the enable flag (always allowed, even under heap pressure). Before #860 it cleared the enable flag, ran the streaming state update and flushed USB only, so a logging session was left with its file open in `WRITE` mode — every later SD command refused `-200` as busy — and `STAT:OPER:COND?` still reading `16` while the command reported success. When `STR:INTerface` is set to WiFi, the start is refused if free FreeRTOS heap is below ~10 KB (see [#475](https://github.com/daqifi/daqifi-nyquist-firmware/issues/475) — defensive guard against accumulated heap pressure that causes the WiFi TCP listen socket to silently fail). Pure USB or SD streams are not gated. **Frequency cap (#524):** a `<freq>` above the device's max safe rate for the current interface/format/channel set is **rejected** with SCPI error `-222` (Data out of range) plus a `LOG_E` detail line (`SYST:LOG?`) — streaming does **not** start and the rate is never silently lowered. The cap is per-interface and per-format (USB / WiFi / SD / USB+SD × Protobuf / CSV); query the current max with `CONF:CAP:JSON?` → `current_max_rate_hz`. **Scan-rate bound ([#541](https://github.com/daqifi/daqifi-nyquist-firmware/issues/541)):** the cap also includes the shared ADC scan's in-spec retrigger limit, computed from the session's scan list — enabled Type 2 channels plus the monitoring channels when `CONF:ADC:OBDiag` is 1. **OBDiag=1 therefore lowers the cap** (monitoring rides the same scan; e.g. 1×T1 OBDiag=1 caps at ~10.4 kHz where OBDiag=0 reaches the 15 kHz transport cap). Use `SYST:STR:BENCHmark 1` to bypass the cap — but note exceeding the scan bound runs the ADC scan out-of-spec (FRM-documented undefined behavior; observed consequences range from frozen scanned data to a USB-fatal device wedge requiring a hardware reset). Legacy alias: `SYSTem:StartStreamData` (#324). | SYSTem:STReam:START 100 | SCPI_StartStreaming | 
+| SYSTem:STReam:START | Start streaming enabled channels at specified frequency. `SYSTem:STReam:START 0` is the disable form, and since [#860](https://github.com/daqifi/daqifi-nyquist-firmware/issues/860) it performs the **same complete teardown as `SYSTem:STReam:STOP`** — it closes an open SD log file (with the bounded wait for the manager to drain) and clears the streaming `OPER` condition bits (4 Measuring, 10 SD Logging), not just the enable flag (always allowed, even under heap pressure). Before #860 it cleared the enable flag, ran the streaming state update and flushed USB only, so a logging session was left with its file open in `WRITE` mode — every later SD command refused `-200` as busy — and `STAT:OPER:COND?` still reading `16` while the command reported success. When `STR:INTerface` is set to WiFi, the start is refused if free FreeRTOS heap is below ~10 KB (see [#475](https://github.com/daqifi/daqifi-nyquist-firmware/issues/475) — defensive guard against accumulated heap pressure that causes the WiFi TCP listen socket to silently fail). Pure USB or SD streams are not gated. **Frequency cap (#524):** a `<freq>` above the device's max safe rate for the current interface/format/channel set is **rejected** with SCPI error `-222` (Data out of range) plus a `LOG_E` detail line (`SYST:LOG?`) — streaming does **not** start and the rate is never silently lowered. The cap is per-interface and per-format (USB / WiFi / SD / USB+SD × Protobuf / CSV); query the current max with `CONF:CAP:JSON?` → `current_max_rate_hz`. **Scan-rate bound ([#541](https://github.com/daqifi/daqifi-nyquist-firmware/issues/541)):** the cap also includes the shared ADC scan's in-spec retrigger limit, computed from the session's scan list — enabled Type 2 channels plus the monitoring channels when `CONF:ADC:OBDiag` is 1. **OBDiag=1 therefore lowers the cap** (monitoring rides the same scan; e.g. 1×T1 OBDiag=1 caps at ~10.4 kHz where OBDiag=0 reaches the 15 kHz transport cap). Use `SYST:STR:BENCHmark 1` to bypass the cap — but note exceeding the scan bound runs the ADC scan out-of-spec (FRM-documented undefined behavior; observed consequences range from frozen scanned data to a USB-fatal device wedge requiring a hardware reset). **While streaming ([#1353](https://github.com/daqifi/daqifi-nyquist-firmware/issues/1353)):** a START is allowed only as a restart (it stops the running session and starts a new one), and can be refused `BUSY` while a command not allowed mid-stream is still executing on the other transport. Legacy alias: `SYSTem:StartStreamData` (#324). | SYSTem:STReam:START 100 | SCPI_StartStreaming | 
 | SYSTem:STReam:START? | Read back the streaming rate `SYSTem:STReam:START` last published (`StreamingRuntimeConfig.Frequency`) — [#1007](https://github.com/daqifi/daqifi-nyquist-firmware/issues/1007). Added because nothing could read the stored rate back: a client that changed it for one test had no way to restore the prior value, and `CONF:CAP:JSON?`'s `actual_rate_millihz` is not a substitute (quantized, and reads 0 before any rate has been configured). Reads the boot default, **`1`** (1 Hz), before any `START` has ever run on this session — `COMMON_STREAMING_RUNTIME_DEFAULTS` (`CommonRuntimeDefaults.h`) sets `.Frequency = 1`, described there as "the only rate legal in EVERY config". **Reads the CURRENT stored rate, which two callers temporarily borrow.** `SYSTem:STReam:THRoughput` overwrites it for the duration of its benchmark (up to 60 s) and `SYSTem:STReam:WIFI:FINd?` does the same, each restoring it afterwards. SCPI over TCP runs on a different task from USB SCPI, so a query issued on one transport while the other runs a benchmark returns the **benchmark's** rate, not the last `START`ed one — and a client that snapshots then restores would write that value back as the device setting. Snapshot before starting a benchmark, not during one (pre-merge audit, #1014). **`SYSTem:STReam:STOP` does NOT revert this value** — deliberately out of scope for #1007 — so after a stop this still reads the last rate that was running, and `SYSTem:STReam:START 0` (the explicit-disable form) does not store a value either, so the boot default `1` cannot be observed again through this command once a nonzero rate has been published. | SYSTem:STReam:START? | SCPI_GetStreamRate | 
 | SYSTem:STReam:STOP | Stop data streaming: clears the enable flag, flushes USB, tears down SD logging (bounded wait for the file to close) and clears `OPER` bits 4 and 10. Since [#860](https://github.com/daqifi/daqifi-nyquist-firmware/issues/860) the SD teardown runs **only when the card's armed `WRITE` is this session's streaming log**; a write armed by `SYSTem:STORage:SD:BENCHmark` is left running. Before #860 either stop spelling set `mode = NONE` on any armed `WRITE`, which aborted a concurrent benchmark and made it report a truncated result. Legacy alias: `SYSTem:StopStreamData` (#324). | SYSTem:STReam:STOP | SCPI_StopStreaming | 
 | SYSTem:STReam:DATA? | Check if streaming is active (0=stopped, 1=streaming). Legacy alias: `SYSTem:StreamData?` (#324). | SYSTem:STReam:DATA? | SCPI_IsStreaming | 
@@ -883,6 +981,7 @@ The legacy aliases in the right-hand column will not be removed without a separa
 **Steady counters (`*Steady`).** Every `*Steady` field is the **post-grace subset** of the counter it is named after. Drops inside the first `SYSTem:STReam:LOSS:GRACe` seconds of a session (0–60, default 3) increment **only** the total; drops after the grace window expires increment both ([#450](https://github.com/daqifi/daqifi-nyquist-firmware/issues/450)). So **`Steady` is real data loss after the pipeline stabilises, and `Total − Steady` is the startup-window transient.** A nonzero total with a zero `Steady` is a healthy warm-up, not a fault.
 | ByteLossPercent | uint32 | `(USB + WiFi + SD dropped) / TotalBytesStreamed * 100` (can exceed 100% with multiple active outputs) |
 | WindowLossPercent | uint32 | Sliding-window sample loss percentage (0-100), updated every N samples. Window size = `clamp(freq×2, 20, 10000)` or explicit override via `SYST:STR:LOSS:WINDow`. Threshold for QUES bit 4 configurable via `SYST:STR:LOSS:THREshold` (default 5%). |
+| MidStreamRefusals | uint32 | Commands refused by the #1353 mid-stream gate (`-221`) in this session, on either transport. Only the first refusal of a session is logged. Cleared by `SYST:STR:STATS:CLEar` and when a session arms. **A refusal in START's own pre-arm window is refused and logged but not counted**: the arm-time clear zeroes it. |
 | UsbDroppedBytesSteady | uint32 | Subset of `UsbDroppedBytes` that occurred after the startup-grace window. Configurable via `SYST:STR:LOSS:GRACe` (default 3 s).  Total − Steady = startup-transient drops. See [#450](https://github.com/daqifi/daqifi-nyquist-firmware/issues/450). |
 | WifiDroppedBytesSteady | uint32 | Subset of `WifiDroppedBytes` post-grace.  Same semantics as above; useful for distinguishing AP-mode association/encoder ramp loss from real-data loss. |
 | SdDroppedBytesSteady | uint32 | Subset of `SdDroppedBytes` post-grace. |
