@@ -607,7 +607,7 @@ When the SSID or hostname is the bare default "DAQiFi", the firmware automatical
 - **AP SSID**: The broadcast network name visible to WiFi clients
 - **DHCP hostname**: The device name reported to routers and network discovery tools (DHCP Option 12)
 
-The suffix is applied on every WiFi init and reinit (including after `APPLY`), so factory resets and default values always get the suffix. User-customized values (anything other than bare "DAQiFi") are preserved without modification. The `HOST?` and `SSID?` queries return the suffixed values. Until the suffix has been applied (WiFi unpowered, or the first seconds after boot), `SSID?` and SYSInfoPB field 58 return empty rather than the bare default (#1266).
+The suffix is applied on every WiFi init and reinit (including after `APPLY`), so factory resets and default values always get the suffix. User-customized values (anything other than bare "DAQiFi") are preserved without modification. The `HOST?` and `SSID?` queries return the suffixed values. Until the suffix has been applied (WiFi unpowered, or the first seconds after boot), `SSID?` and SYSInfoPB field 58 return empty rather than the bare default (#1266). Exceptions: `SYSTem:INFo?` prints the stored SSID and can still show the bare `DAQiFi` during start-up, and the host name (`HOST?`, the SYSInfoPB host name) is not covered. While WiFi is powered, the bare name can also be read back between setting it (`SSID "DAQiFi"`, or a bare `FACRESET`) and the `APPLY` that adds the suffix ([#1351](https://github.com/daqifi/daqifi-nyquist-firmware/issues/1351)).
 
 ## iperf2 Commands
 
