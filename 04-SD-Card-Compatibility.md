@@ -8,7 +8,7 @@ The Nyquist talks to the SD card in **SPI mode** on a bus shared with the WINC15
 
 **Why the brand matters more than the speed rating.** Any Class 10 card can sustain more than the device writes over its SD link. What causes trouble is a card that pauses during writes. When a card stalls for more than about 100 ms, the device's logging buffer fills and samples are skipped. No speed rating guarantees short pauses, so we list cards we have tested.
 
-**Avoid unbranded, relabelled or unusually cheap high-capacity cards.** Counterfeit cards can claim more capacity than they hold, and in our testing they paused long enough to drop data well below the published rate limits. If a card's capacity seems too good for its price, check it on a PC with a capacity tester (H2testw on Windows, f3 on macOS/Linux) before relying on it.
+**Avoid unbranded, relabelled or unusually cheap cards.** Counterfeit cards can claim more capacity than they hold, and any card that pauses for long during writes can drop data at high rates. If a card's capacity seems too good for its price, check it on a PC with a capacity tester (H2testw on Windows, f3 on macOS/Linux) before relying on it.
 
 **Card size and format.**
 - The device reads FAT32 (and FAT16) cards. It does not read exFAT.
@@ -26,7 +26,6 @@ The Nyquist talks to the SD card in **SPI mode** on a bus shared with the WINC15
 | SanDisk 32 GB microSDHC (2025) | No data lost in a 30-minute run at 8 channels, 1000 Hz, CSV |
 | SanDisk Extreme PRO A2 (2023) | No data lost in the same test; long-term bench card |
 | Amazon Basics 64 GB A2 V30 (ASIN B08TJTB8XS) | Incompatible: its presence disrupts Wi-Fi (see below) |
-| Unbranded "64 GB" card | Dropped data at 8 channels, 1000 Hz: not recommended |
 
 ## Symptoms of an incompatible / misbehaving card
 
