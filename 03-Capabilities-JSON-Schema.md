@@ -395,7 +395,7 @@ The full response on NQ1 is approximately 5 KB. WiFi TCP transport is fine; USB 
 NQ1 hardware revision 2.0.0 with default channel configuration:
 
 ```json
-{"schema_version":2,"schema_uri":"https://daqifi.com/schemas/capability/v1","extensions":{},"identity":{"vendor":"DAQiFi","model":"Nyquist","variant":"NQ1","serial":"7E2898F46200E8A7","firmware_rev":"3.4.6b1","hardware_rev":"2.0.0","usb":{"vid":1240,"pid":63380,"class":"CDC"},"cal":{"factory_present":true,"source":"none","cal_channel_ids":[0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,248,249,250,251,252,253,255,254]}},"channels":[{"id":0,"kind":"analog-input","signal_type":"voltage","unit":"V","resolution_bits":12,"simultaneous":false,"differential":false,"ranges":[{"min":0.000,"max":5.000}],"calibration":{"model":"linear","user_override_supported":true,"slope":1.000000,"intercept":0.000000},"extensions":{}}, ... ]}
+{"schema_version":2,"schema_uri":"https://daqifi.com/schemas/capability/v1","extensions":{},"identity":{"vendor":"DAQiFi","model":"Nyquist","variant":"NQ1","serial":"XXXXXXXXXXXXXXXX","firmware_rev":"3.4.6b1","hardware_rev":"2.0.0","usb":{"vid":1240,"pid":63380,"class":"CDC"},"cal":{"factory_present":true,"source":"none","cal_channel_ids":[0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,248,249,250,251,252,253,255,254]}},"channels":[{"id":0,"kind":"analog-input","signal_type":"voltage","unit":"V","resolution_bits":12,"simultaneous":false,"differential":false,"ranges":[{"min":0.000,"max":5.000}],"calibration":{"model":"linear","user_override_supported":true,"slope":1.000000,"intercept":0.000000},"extensions":{}}, ... ]}
 ```
 
 (Truncated — the full response is ~5 KB and contains 16 analog-input + 16 digital-io entries plus the streaming/storage/power/transports/triggers sections.)

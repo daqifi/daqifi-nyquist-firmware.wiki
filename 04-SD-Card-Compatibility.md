@@ -78,10 +78,10 @@ protocol (card inserted → reboot → WiFi association check → `SYST:LOG?`):
 
 | Card | Unit | WiFi | SD logging | Advisory fired |
 |---|---|---|---|---|
-| Unit A | COM10 board (…026A) | **killed** | clean (zero drops) | yes |
-| Unit A | COM3 board (…E8A7) | **killed** | clean (13.7k samples, 0 drops) | yes |
-| Unit B (same model) | COM3 board (…E8A7) | **killed** | clean (13.7k samples, 0 drops) | yes |
-| *(negative control: empty slot)* | COM3 board | associates normally | — | no |
+| Unit A | Board 1 | **killed** | clean (zero drops) | yes |
+| Unit A | Board 2 | **killed** | clean (13.7k samples, 0 drops) | yes |
+| Unit B (same model) | Board 2 | **killed** | clean (13.7k samples, 0 drops) | yes |
+| *(negative control: empty slot)* | Board 2 | associates normally | — | no |
 
 Key traps this model teaches:
 
