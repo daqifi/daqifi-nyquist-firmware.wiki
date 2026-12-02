@@ -10,6 +10,8 @@ The Nyquist talks to the SD card in **SPI mode** on a bus shared with the WINC15
 
 **Avoid unbranded, relabelled or unusually cheap cards.** Counterfeit cards can claim more capacity than they hold, and any card that pauses for long during writes can drop data at high rates. If a card's capacity seems too good for its price, check it on a PC with a capacity tester (H2testw on Windows, f3 on macOS/Linux) before relying on it.
 
+**A note on high-endurance cards.** High-endurance (dash-cam or surveillance) cards are built for long continuous video writes. In our testing, one SanDisk High Endurance 64 GB card paused for up to about 165 ms during writes, in two different units, and dropped data at 8 channels, 1000 Hz, where other cards in the same units did not. We have tested only this one card, so this may not apply to every high-endurance card. If you use one for high-rate logging, check `SdDroppedBytes` after a test run.
+
 **Card size and format.**
 - The device reads FAT32 (and FAT16) cards. It does not read exFAT.
 - Cards of 64 GB and larger usually ship exFAT. Format them in the device with `SYSTem:STORage:SD:FORmat`, or as FAT32 on a PC.
@@ -25,6 +27,8 @@ The Nyquist talks to the SD card in **SPI mode** on a bus shared with the WINC15
 |---|---|
 | SanDisk 32 GB microSDHC (2025) | No data lost in a 30-minute run at 8 channels, 1000 Hz, CSV |
 | SanDisk Extreme PRO A2 (2023) | No data lost in the same test; long-term bench card |
+| Samsung 256 GB A2 V30 | No data lost in the same test; formatted to full size in the device |
+| SanDisk High Endurance 64 GB (2021) | Dropped data in the same test in two units (write pauses up to ~165 ms); one card tested, see the note above |
 | Amazon Basics 64 GB A2 V30 (ASIN B08TJTB8XS) | Incompatible: its presence disrupts Wi-Fi (see below) |
 
 ## Symptoms of an incompatible / misbehaving card
