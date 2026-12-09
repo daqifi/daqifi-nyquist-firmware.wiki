@@ -917,7 +917,9 @@ transport's error queue, and the command has no effect. Stop the stream first
 
 | Field | Type | Description |
 |-------|------|-------------|
-| TotalSamplesStreamed | uint64 | Samples successfully queued from ISR to encoder |
+| TotalSamplesStreamed | uint64 | Samples successfully queued from ISR to encoder. **Queued, not delivered**: a sample still queued at STOP is freed unsent by the session drain and is counted in `StopDiscardedSamples` below, so a host's exact delivered count is `TotalSamplesStreamed - StopDiscardedSamples` ([#1390](https://github.com/daqifi/daqifi-nyquist-firmware/issues/1390)). Deliberately left as the queued count: the `TimerISRCalls` invariant and the loss percentages are defined on it. |
+| StopDiscardedSamples | uint32 | Samples that were queued (so already in `TotalSamplesStreamed`) and then freed unsent by the session drain at STOP, or by its backstop at the next START, which runs before the stats clear and so books them to the session that queued them ([#1390](https://github.com/daqifi/daqifi-nyquist-firmware/issues/1390), the drain is [#533](https://github.com/daqifi/daqifi-nyquist-firmware/issues/533)). At most one queue depth per session. **Not loss**: discarding the tail at STOP is by design, so it is excluded from every loss percentage (same exclusion as `ScanStaleDropped`). Delivered = `TotalSamplesStreamed - StopDiscardedSamples`. |
+| StopDiscardedDioSamples | uint32 | DIO samples the same drain frees unsent ([#1390](https://github.com/daqifi/daqifi-nyquist-firmware/issues/1390)). DIO has no streamed counter to subtract it from; this makes the discard visible rather than silent. Same exclusions as `StopDiscardedSamples`. |
 | TotalBytesStreamed | uint64 | Total bytes encoded and offered to output buffers |
 | QueueDroppedSamples | uint32 | Samples lost when the 700-sample queue is full |
 | UsbDroppedBytes | uint32 | Bytes lost due to USB circular buffer full (16KB) |
