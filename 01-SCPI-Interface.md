@@ -807,6 +807,24 @@ transport's error queue, and the command has no effect. Stop the stream first
   transport writes an in-band line, because the new session's interface is not
   settled until it arms. A START's own errors are still written on its own
   transport. Idle behaviour is unchanged.
+- **No empty framing in the stream ([#1403](https://github.com/daqifi/daqifi-nyquist-firmware/issues/1403)).**
+  On the transport carrying the stream, a message that puts no reply on the
+  wire, such as a query with nothing to report or one whose only output would
+  be a suppressed error, writes nothing at all: no end-of-message line and no
+  blank line between stream frames. A message that does reply is still closed
+  normally, so its reply stays a whole line, and every empty unit before that
+  reply keeps its `;` field (`SYSTem:LOG?;:SYSTem:LOG?;*IDN?` answers
+  `;;<idn>`, as idle). A suppressed error closes the response line it
+  interrupts, and the empty fields before it go with that line:
+  `SYSTem:LOG?;:SYSTem:LOG?;:NOSUCH:HEADER?;*IDN?` answers `<idn>` alone.
+  One consequence differs from idle: the blank line a suppressed error would
+  have closed is not written. Idle framing is unchanged, with one exception
+  (below).
+- **A stray parameter on a query answers only the error.** A query rejected
+  with `-108 Parameter not allowed` that wrote nothing (e.g. `SYSTem:LOG? 1` on
+  an empty log) answers just the `**ERROR` line, without an empty line ahead
+  of it for a reply that never existed. This applies idle and mid-stream alike
+  ([#1403](https://github.com/daqifi/daqifi-nyquist-firmware/issues/1403)).
 - **Behaviour changes.** Every SD command
   except `ENAble?` and `MAXSize?` is refused mid-stream, whatever the
   interface (see the SD `SUSPENDED` section). `SCPI_RejectCfgClaim` answers
