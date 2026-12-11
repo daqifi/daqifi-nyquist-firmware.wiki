@@ -697,7 +697,7 @@ The suffix is applied on every WiFi init and reinit (including after `APPLY`), s
 ## ADC Commands
 | SCPI Command | Description | Example | Firmware Callback |
 | -- | -- | -- | -- |
-| MEASure:VOLTage:DC? | Measure DC voltage on specified channel | MEASure:VOLTage:DC? 0 | SCPI_ADCVoltageGet |
+| MEASure:VOLTage:DC? | Measure DC voltage on the specified channel, or on every channel with no argument. A disabled channel returns 0. An enabled channel that has not been converted since boot returns 9.91E+37 (SCPI not-a-number) at every precision; firmware before #1443(b) returned 0 there, and its all-channel form returned 0 for every channel until the first stream. | MEASure:VOLTage:DC? 0 | SCPI_ADCVoltageGet |
 | CONFigure:ADC:OBDiag | Enable (`1`) or disable (`0`) on-board diagnostic monitoring channels (supply rails, temperature). Monitoring rides the **same shared MODULE7 scan** as the Type 2 user channels, so enabling it lengthens the scan and **lowers the enforced streaming cap** — visible in `CONF:CAP:JSON?`. Rejected while streaming (#116/#541): the session was admitted under a cap computed from its scan list, which this would invalidate. | CONFigure:ADC:OBDiag 1 | SCPI_ADCOnboardDiagSet |
 | CONFigure:ADC:OBDiag? | Query whether on-board diagnostic monitoring is enabled (`0`/`1`). | CONFigure:ADC:OBDiag? | SCPI_ADCOnboardDiagGet | 
 | ENAble:VOLTage:DC | Enable/disable ADC channels for voltage measurement | Enable Ch0: ENAble:VOLTage:DC 0,1<br>Enable Ch1: ENAble:VOLTage:DC 1,1<br>Enable all: ENAble:VOLTage:DC 65535 | SCPI_ADCChanEnableSet | 
