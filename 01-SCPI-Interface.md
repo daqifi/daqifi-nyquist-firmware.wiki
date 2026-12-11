@@ -52,6 +52,37 @@ PC-side iperf2.log) — never poll the device under test.
 > wrote a bare `Not Implemented!` token into the **response stream**, where a client parsing a
 > reply read it as data; that token is gone, and the error code is unchanged.
 
+> **Too many parameters: refused before the command runs** ([#1401](https://github.com/daqifi/daqifi-nyquist-firmware/issues/1401);
+> ⚠ **not on current `main` until that PR merges**). Every command has a maximum number of
+> parameters, the most its handler can read. A command sent with more than that is refused with
+> **`-108 Parameter not allowed`** and **does nothing**: a setter stages and changes nothing, and
+> a query sends **no reply** (only the `-108`), and does not perform any action it would have
+> performed (an I2C or SPI transfer, for example). This applies to setters and queries alike, on
+> both interfaces, idle or streaming: an over-long command is refused before the mid-stream check,
+> so mid-stream it answers `-108`, not `-221`.
+>
+> Before this, the firmware ran the command first and raised `-108` afterwards, so the extra
+> parameter's `-108` did **not** mean nothing changed: `SYSTem:COMMunicate:LAN:ADDRess "1.2.3.4","x"`
+> staged the address, and an over-long query still replied before its `-108`. A client that
+> waited for a query's reply after sending extra parameters will now wait for a line that never
+> comes; read `SYSTem:ERRor?`.
+>
+> - Each unit of a compound line (`;`) is judged on its own parameters; the other units run.
+> - A parameter list that does not parse (for example one ending in a comma, `"f.csv",5,`) is not
+>   counted, and the command handles it exactly as before.
+> - Commands that already check for one extra parameter themselves keep their own error for
+>   **exactly one** extra parameter: `-200` from the 14 `SYSTem:COMMunicate:SPI|UART|I2C:*`
+>   commands that refuse a trailing parameter (setters, and the queries `SPI:TRANsfer?`,
+>   `UART:READ?`, `I2C:SCAN?`, `I2C:SEGment?` and `I2C:TRANsfer?`), and `-108` from `LAN:SSID`,
+>   `LAN:PASs` and `SD:GET`. Two or more extra parameters are refused by the rule above, with
+>   `-108`.
+> - `SYSTem:STORage:SD:FILE` takes at most three parameters: a fourth
+>   (`SD:FILE "x",0,1,9`) is refused with `-108` and changes nothing (before, the name was staged
+>   and then `-108` raised).
+>
+> The maxima are computed from the firmware source and checked in CI
+> (`tools/lint/scpi_param_bound.py`), so a command's documented parameters are always accepted.
+
 | SCPI Command | Description | Example | Firmware Callback |
 | -- | -- | -- | -- |
 | SYSTem:ERRor? | Pop oldest error from SCPI error queue (FIFO, 17 slots). Returns error code and description. Returns `0,"No error"` when queue is empty. | SYSTem:ERRor? | SCPI_SystemErrorNextQ |
