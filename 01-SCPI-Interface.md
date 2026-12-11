@@ -68,6 +68,9 @@ PC-side iperf2.log) — never poll the device under test.
 > comes; read `SYSTem:ERRor?`.
 >
 > - Each unit of a compound line (`;`) is judged on its own parameters; the other units run.
+> - **Placeholder commands** (registered but not implemented, above) are not subject to this
+>   rule: they do nothing, so they keep answering `-200` with their `SYSTem:LOG?` line whatever
+>   parameters are sent.
 > - A parameter list that does not parse (for example one ending in a comma, `"f.csv",5,`) is not
 >   counted, and the command handles it exactly as before.
 > - Commands that already check for one extra parameter themselves keep their own error for
