@@ -695,6 +695,13 @@ The suffix is applied on every WiFi init and reinit (including after `APPLY`), s
 
 The same change makes an absent or malformed required argument queue one error instead of two on `SYSTem:WIFI:IPERF:TCPClient`, `SYSTem:WIFI:IPERF:UDPClient`, `SYSTem:DEVice:NAME`, `SYSTem:STORage:SD:MAXSize`, `SYSTem:STORage:SD:MINFree`, `SYSTem:STORage:SD:CRC` and `SYSTem:STORage:SD:BENCHmark`. The entry that remains is the parser's own, for example `-109` for a missing argument. Earlier firmware followed it with a second code (`-109` or `-224`).
 
+### ADC channel mask range
+
+**From [#1427](https://github.com/daqifi/daqifi-nyquist-firmware/issues/1427) ([fw#1431](https://github.com/daqifi/daqifi-nyquist-firmware/pull/1431)).** The one-argument mask form of `ENAble:VOLTage:DC <mask>` (and `CONFigure:ADC:CHANnel <mask>`) refuses a mask the enable query could never report, with `-222` and a `SYSTem:LOG?` line, and changes nothing. That covers a negative mask and any bit at or above the query's width (16 slots on every board, so `65536` and above).
+- Earlier firmware dropped such bits without an error, so `65536` disabled every analog channel and answered OK, and `-1` enabled every one.
+- Any value `ENAble:VOLTage:DC?` returns is accepted when sent back, so a saved reply always restores.
+- On NQ3 the query's 16 slots are the 8 user channels plus 8 always-on monitoring channels (bits 8-15). Those bits are accepted and ignored, so `256` on an NQ3 still turns every user channel off with no error ([#1430](https://github.com/daqifi/daqifi-nyquist-firmware/issues/1430)).
+
 ### ADC Hardware Threshold Alarms (#670)
 
 Hardware analog threshold alarms use the PIC32MZ ADCHS digital comparators to watch an ADC channel against raw-code limits and latch a trip in hardware — no host polling, no streaming samples consumed. Up to 6 alarms (one per comparator unit). Supported on MC12b (NQ1/NQ2) channels whose ADC input is AN < 32; channels on AN ≥ 32 are rejected with a clear message. The trip counter and latch persist past `SYSTem:STReam:STOP` and are cleared by `CONFigure:ADC:THREshold:CLEar`. A latched alarm also sets QUES condition bit 14 (Analog Limit). Threshold changes are rejected while streaming (the session config is frozen at start).
