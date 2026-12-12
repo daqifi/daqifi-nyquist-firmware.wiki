@@ -1274,6 +1274,17 @@ A listing ends with one marker line, so a host can tell a finished reply from a 
 
 Clients should read to the marker rather than to a quiet gap or their own timeout. Measured on the bench: a marker-gated read of a one-file listing returns in **0.0 s** on firmware carrying the change and waits out its **full 45 s deadline** on firmware without it.
 
+**In a compound line, the marker stays on its own line** ([#1400](https://github.com/daqifi/daqifi-nyquist-firmware/issues/1400), firmware ≥ the release containing PR [#1454](https://github.com/daqifi/daqifi-nyquist-firmware/pull/1454)). When `SD:LISt?` is followed by another query on the same line, the `;` that separates their replies now starts a new line instead of landing on the marker:
+
+```
+SYSTem:STORage:SD:LISt?;*OPC?
+  -> DAQiFi/a.csv 49
+     __END_OF_LIST__ OK
+     ;1
+```
+
+Earlier firmware sent `__END_OF_LIST__ OK;1`, which a whole-line marker match never sees, so a client that reads to the marker would wait out its own timeout. A lone `SD:LISt?` is byte-identical before and after. `SD:LISt?` is the only command whose reply is marked this way; the framing after every other command is unchanged.
+
 **Caveats.** A directory that is *not on the card* currently answers `__END_OF_LIST__ OK` with **zero entries** rather than `FAILED`, so "empty" and "missing" still look alike — [#797](https://github.com/daqifi/daqifi-nyquist-firmware/issues/797). `FAILED` is reached only when the directory open genuinely fails (a path too long, an I/O error). Separately, a listing has been observed **fabricating** entries after heavy SD activity — paths containing raw newlines, sizes that decode to ASCII — while `SPACe?` reported the card nearly empty ([#795](https://github.com/daqifi/daqifi-nyquist-firmware/issues/795)); the cheap detector is that `SPACe?` and `LISt?` disagree. **Since PR #817 the firmware no longer emits such entries**: a name containing a byte FAT cannot store (anything `< 0x20`, DEL, or one of `" * / : < > ? \ |`) is dropped from the reply and the terminator becomes `INCOMPLETE`, so a client sees an explicit partial answer instead of files that do not exist. Bytes `>= 0x80` are legal in a long file name and are **not** filtered. The first dropped name is written to the log with its raw bytes in hex — retrieve it with `SYST:LOG?` and attach it to #795, since those bytes are what distinguishes a bad sector read from a damaged on-card directory. The underlying corruption is **not** fixed and its cause is still open; this only stops it reaching the host silently.
 
 **The directory argument is per-call.** `SYSTem:STORage:SD:LISt? "<dir>"` lists that directory and leaves the SD working directory alone. Before [#799](https://github.com/daqifi/daqifi-nyquist-firmware/issues/799) part 3 it copied the operand into that setting and left it there, so an ordinary browse silently changed where the next log was written and what a bare filename meant to `SD:GET`, `SD:DELete` and `SD:CRC` — a listing could retarget a later delete. The save/restore dance that used to be required here is gone.
