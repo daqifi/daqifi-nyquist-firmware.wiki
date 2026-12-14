@@ -322,6 +322,46 @@ state machine parked, so every later one failed instantly while reporting a
 state that looked wedged. If you are on older firmware and see that pattern,
 this is what it was.
 
+### SD commands in standby — refused at once ([#1439](https://github.com/daqifi/daqifi-nyquist-firmware/issues/1439))
+
+> ⚠ **Not on current `main` until [#1475](https://github.com/daqifi/daqifi-nyquist-firmware/pull/1475) merges.** Until then, `LISt?`, `SPACe?` and `DELete` sent in standby wait out their timeout, and `GET`, `CRC` and `FORmat` answer OK without running.
+
+**SD operations need the device out of standby.** In standby
+(`SYSTem:POWer:STATe 0`) the SD task is parked and services nothing, so an SD
+operation could never run. Since
+[#1475](https://github.com/daqifi/daqifi-nyquist-firmware/pull/1475), these
+commands are refused **at once** with `-200` while the device is in standby:
+
+`SYST:STOR:SD:LISt?`, `SYST:STOR:SD:SPACe?`, `SYST:STOR:SD:DELete`,
+`SYST:STOR:SD:GET`, `SYST:STOR:SD:CRC`, `SYST:STOR:SD:FORmat`,
+`SYST:STOR:SD:BENCHmark`.
+
+Before this change, `LISt?`, `SPACe?` and `DELete` waited out their full
+timeout (about 10 s) before failing. `GET`, `CRC` and `FORmat` answered OK
+without running: a `GET` sent in standby delivered nothing, either then or
+after power-up.
+
+`SYST:STOR:SD:ENAble 0` is **still accepted** in standby. Other SD settings
+are not affected.
+
+```
+SYST:POW:STAT 0
+SYST:STOR:SD:LISt?     -> -200                 <- refused immediately
+SYST:LOG?              -> SD:LISt refused - device in STANDBY; SYST:POW:STAT 1 first
+SYST:STOR:SD:ENAble 0  -> (accepted)
+```
+
+**A power-up that is requested but not yet applied is refused too.**
+`SYST:POW:STAT 1` takes effect over a short interval. An SD command sent during
+it answers `-200`, rather than the silent empty listing it used to give (the
+card mount lost the shared SPI bus to WiFi start-up).
+
+**How a client should handle it.** After `SYSTem:POWer:STATe 1`, poll
+`SYSTem:POWer:STATe?` until it reads `1`, **then** send SD commands. A `-200`
+from an SD command with `SD:<cmd> refused - device in STANDBY` in `SYSTem:LOG?`
+means "power the device up first". It does not mean an SD fault: do not reset,
+remount or re-format the card.
+
 ### BQ24297 Battery Charger Diagnostics
 | SCPI Command | Description | Example | Firmware Callback |
 | -- | -- | -- | -- |
