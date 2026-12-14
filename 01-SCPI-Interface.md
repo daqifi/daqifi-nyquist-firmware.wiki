@@ -324,8 +324,6 @@ this is what it was.
 
 ### SD commands in standby — refused at once ([#1439](https://github.com/daqifi/daqifi-nyquist-firmware/issues/1439))
 
-> ⚠ **Not on current `main` until [#1475](https://github.com/daqifi/daqifi-nyquist-firmware/pull/1475) merges.** Until then, `LISt?`, `SPACe?` and `DELete` sent in standby wait out their timeout, and `GET`, `CRC` and `FORmat` answer OK without running.
-
 **SD operations need the device out of standby.** In standby
 (`SYSTem:POWer:STATe 0`) the SD task is parked and services nothing, so an SD
 operation could never run. Since
