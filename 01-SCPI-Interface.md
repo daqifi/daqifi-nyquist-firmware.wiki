@@ -538,7 +538,7 @@ User I2C master (#15, epic #664) via the on-board **PCA9516A 5-channel hub** on 
 | SYSTem:COMMunicate:I2C:FREQuency | Set the bus frequency in Hz (default 100000; ≥400000 rejected — erratum #37). BRG is rounded so the actual rate never exceeds the request. | SYST:COMM:I2C:FREQ 100000 | SCPI_I2cFreqSet |
 | SYSTem:COMMunicate:I2C:FREQuency? | Frequency as JSON `{Freq,ActualFreq}` (requested vs BRG-rounded actual). | SYST:COMM:I2C:FREQ? | SCPI_I2cFreqGet |
 | SYSTem:COMMunicate:I2C:SCAN? | 7-bit address sweep (0x08–0x77); returns a comma list of ACKing addresses (empty if none). Diagnostic — issue off the streaming path. | SYST:COMM:I2C:SCAN? | SCPI_I2cScan |
-| SYSTem:COMMunicate:I2C:TRANsfer? | Combined transfer to a 7-bit address: `<addr>,<hexWrite>,<nRead>`. Writes the hex bytes, then (if nRead>0) a repeated-START read; `""` write = pure read, nRead=0 = pure write. Returns the read bytes as hex. | SYST:COMM:I2C:TRAN? 0x48,"00",2 | SCPI_I2cTransfer |
+| SYSTem:COMMunicate:I2C:TRANsfer? | Combined transfer to a 7-bit address: `<addr>,<hexWrite>,<nRead>`. `<addr>` is decimal, or hex written as `#H48`; `0x48` is refused with `-101`. Writes the hex bytes, then (if nRead>0) a repeated-START read; `""` write = pure read, nRead=0 = pure write. Returns the read bytes as hex. | SYST:COMM:I2C:TRAN? 72,"00",2 | SCPI_I2cTransfer |
 
 ## Clock Commands (User Clock Outputs on DIO Terminal)
 
