@@ -1075,6 +1075,19 @@ transport's error queue, and the command has no effect. Stop the stream first
 | UsbDeconfiguredEvents | uint32 | USB `DECONFIGURED` events received. Cumulative since boot. |
 | UsbCdcState | 0-4 | The CDC session state: 0 INIT, 1 PROCESS (serving the host), 2 BEGIN_CLOSE, 3 WAIT (parked until the host asserts DTR), 4 CLOSED. |
 | UsbConfigured | 0/1 | 1 after the last `CONFIGURED` the application received, 0 after a reset, a deconfigure, an error, or a VBUS detect or removal (cable plug/unplug). |
+| UsbTaskPasses | uint32 | Finished passes of the USB task, about one per millisecond. Not moving between two reads means the task is stuck. Cumulative since boot, like every count in this group; the group is readable over TCP while USB input is not answering (`UsbCdc_GetRxSnapshot()`, #1449). |
+| UsbReadArmed | 0/1 | 1 while the CDC layer waits for the host's next data. Always 0 when read over USB, because that command is still being served. |
+| UsbReadPendingBytes | uint32 | Received bytes the CDC layer holds and has not finished processing. Read over USB, it counts this command's own bytes. |
+| UsbReadSubmitFails | uint32 | Read requests the USB stack refused. |
+| UsbReadLastResult | int32 | Result of the last read request: 0 = OK, anything else is a `USB_DEVICE_CDC_RESULT` error. |
+| UsbReadsCompleted | uint32 | Read requests the USB stack handed back, whatever their status. |
+| UsbRxIrpQueued | 0/1 | 1 while the USB driver holds a read for the bulk OUT endpoint. `UsbReadArmed` = 1 with this at 0 means the driver lost the read, or finished it without telling the CDC layer. |
+| UsbRxPacketReady | 0/1 | 1 while a received packet waits in the endpoint's hardware buffer (RXPKTRDY). The host cannot send more until it is taken. |
+| UsbRxDmaChannels | bit mask | USB-DMA channels copying a packet from that endpoint: bit n is channel n + 1. 0 = none. |
+| UsbRxDmaEnabled | bit mask | Of those channels, the ones whose enable bit is still set. The manual does not say the bit clears when a copy ends, so use `UsbRxDmaRemaining` to judge that. |
+| UsbRxDmaRemaining | uint32 | Bytes those channels have still to copy. 0 with a channel set means the copy finished but its completion was not handled. |
+| UsbRxDmaErrors | uint32 | USB-DMA bus errors on a receive channel. The driver skips such a channel without completing its read. |
+| UsbTxDmaErrors | uint32 | The same on a transmit channel. |
 | UsbWriteStalled | 0/1 | 1 while the USB write-stall latch is set: a write or flush waited past its timeout, so later waits return at once and new stream data is dropped and counted. Cleared by the stuck transfer's completion or a DTR assert. Readable over TCP while USB is not answering (`UsbCdc_GetWriteStallState()`). |
 | UsbWriteInFlight | 0/1 | 1 while a USB transfer is still waiting for its completion; nothing new, a SCPI reply included, goes out on USB until it completes. |
 | UsbWriteStallAgeMs | uint32 | Milliseconds since the latch was set, 0 while it is clear. Can read 0 for up to one tick after the latch is set. |
