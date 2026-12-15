@@ -521,7 +521,7 @@ User async UART (#16, epic #664) on the 16-pin DIO terminal. The firmware auto-s
 | SYSTem:COMMunicate:UART:ENAble? | Query whether the UART is active (1/0). | SYST:COMM:UART:ENA? | SCPI_UartEnableGet |
 | SYSTem:COMMunicate:UART:INVert | Set RX/TX idle inversion: `<rx 0\|1>,<tx 0\|1>` (RXINV / UTXINV — inverted-idle sensors, optical links). | SYST:COMM:UART:INV 1,0 | SCPI_UartInvertSet |
 | SYSTem:COMMunicate:UART:INVert? | Query inversion as JSON `{RxInv,TxInv}`. | SYST:COMM:UART:INV? | SCPI_UartInvertGet |
-| SYSTem:COMMunicate:UART:WRITe | Transmit a hex byte string (≤128 bytes; split larger frames). Blocking with timeout. | SYST:COMM:UART:WRIT 4154 | SCPI_UartWrite |
+| SYSTem:COMMunicate:UART:WRITe | Transmit a hex byte string (≤128 bytes; split larger frames). **Put the hex in quotes:** without them some values, such as `48656C6C6F`, are refused with `-101`. Blocking with timeout. | SYST:COMM:UART:WRIT "4154" | SCPI_UartWrite |
 | SYSTem:COMMunicate:UART:READ? | Return up to `<maxN>` (≤256) pending RX bytes as hex (empty if none). | SYST:COMM:UART:READ? 64 | SCPI_UartRead |
 | SYSTem:COMMunicate:UART:COUNt? | RX status as JSON `{Pending,Overflow}` (Pending ≥1 if a byte is ready; Overflow counts FIFO/OERR overruns). | SYST:COMM:UART:COUN? | SCPI_UartCount |
 
@@ -537,7 +537,7 @@ User I2C master (#15, epic #664) via the on-board **PCA9516A 5-channel hub** on 
 | SYSTem:COMMunicate:I2C:SEGment? | Query a segment's enabled state (1/0): `<1\|2>`. | SYST:COMM:I2C:SEG? 1 | SCPI_I2cSegmentGet |
 | SYSTem:COMMunicate:I2C:FREQuency | Set the bus frequency in Hz (default 100000; ≥400000 rejected — erratum #37). BRG is rounded so the actual rate never exceeds the request. | SYST:COMM:I2C:FREQ 100000 | SCPI_I2cFreqSet |
 | SYSTem:COMMunicate:I2C:FREQuency? | Frequency as JSON `{Freq,ActualFreq}` (requested vs BRG-rounded actual). | SYST:COMM:I2C:FREQ? | SCPI_I2cFreqGet |
-| SYSTem:COMMunicate:I2C:SCAN? | 7-bit address sweep (0x08–0x77); returns a comma list of ACKing addresses (empty if none). Diagnostic — issue off the streaming path. | SYST:COMM:I2C:SCAN? | SCPI_I2cScan |
+| SYSTem:COMMunicate:I2C:SCAN? | 7-bit address sweep (0x08–0x77); returns a comma list of ACKing addresses (empty if none). The addresses come back as `0x48`, but `SYSTem:COMMunicate:I2C:TRANsfer?` wants `72` or `#H48`. Diagnostic — issue off the streaming path. | SYST:COMM:I2C:SCAN? | SCPI_I2cScan |
 | SYSTem:COMMunicate:I2C:TRANsfer? | Combined transfer to a 7-bit address: `<addr>,<hexWrite>,<nRead>`. `<addr>` is decimal, or hex written as `#H48`; `0x48` is refused with `-101`. Writes the hex bytes, then (if nRead>0) a repeated-START read; `""` write = pure read, nRead=0 = pure write. Returns the read bytes as hex. | SYST:COMM:I2C:TRAN? 72,"00",2 | SCPI_I2cTransfer |
 
 ## Clock Commands (User Clock Outputs on DIO Terminal)
