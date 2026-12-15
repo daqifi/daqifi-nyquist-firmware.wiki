@@ -1162,6 +1162,7 @@ SYSTem:STReam:TEST:PATtern?            # Query current pattern
 |---|---|---|
 | SamplesPerSec | uint32 | `TotalSamples × 1000 / DurationMs`. 0 if the measured duration was 0. |
 | BytesPerSec | uint32 | `TotalBytes × 1000 / DurationMs`. 0 if the measured duration was 0. |
+| TotalBytes | uint64 | Bytes **encoded**, the same counter as `TotalBytesStreamed` in the STATS reply. It can exceed the bytes delivered by the one packet abandoned at STOP; that packet's samples are in `StopDiscardedSamples` ([#1470](https://github.com/daqifi/daqifi-nyquist-firmware/issues/1470)). |
 | PoolExhausted | uint32 | ⚠ **Same counter as `PoolExhaustedSamples`** in the STATS reply, under a shorter name. Sample pool depth too shallow for the rate ([#499](https://github.com/daqifi/daqifi-nyquist-firmware/issues/499)). |
 | QueueOverflow | uint32 | ⚠ **Same counter as `QueueOverflowSamples`** in the STATS reply, under a shorter name. `streaming_Task` drain too slow ([#499](https://github.com/daqifi/daqifi-nyquist-firmware/issues/499)). |
 
@@ -1172,7 +1173,7 @@ SYSTem:STReam:TEST:PATtern?            # Query current pattern
 | SYSTem:STReam:BENCHmark \<0\|1\|2\> | Set benchmark mode. **0=OFF (normal)**: production mode with frequency cap and real ADC. **1=NOCAP**: bypasses frequency cap; real ADC still runs (measures end-to-end including ADC). **2=PIPELINE**: bypasses frequency cap AND skips ADC entirely (encoder operates on synthetic data only — requires a non-zero `STR:TEST:PATtern`, otherwise the streaming task rejects mode 2). Use 1 to characterize realistic ceilings, 2 to isolate encoder + transport from ADC cost. | SYST:STR:BENCH 1 | SCPI_SetBenchmarkMode |
 | SYSTem:STReam:BENCHmark? | Query benchmark mode (0=normal, 1=nocap, 2=pipeline) | SYST:STR:BENCH? | SCPI_GetBenchmarkMode |
 | BENCHmark? | **NOT IMPLEMENTED.** A bare, namespace-less `BENCHmark?` is registered against the placeholder callback, so it is accepted and does nothing rather than returning `-113`. It is **not** a shorthand for `SYSTem:STReam:BENCHmark?` above — use the full form. | BENCHmark? | SCPI_NotImplemented |
-| SYSTem:STReam:THRoughput \<freq\>,\<duration_sec\> | Self-contained benchmark: enables benchmark mode + test pattern 2, streams for duration, stops, returns all stats. Blocks SCPI during execution. | SYST:STR:THR 5000,10 | SCPI_RunThroughputBench |
+| SYSTem:STReam:THRoughput \<freq\>,\<duration_sec\> | Self-contained benchmark: enables benchmark mode + test pattern 2, streams for duration, stops, returns all stats. Blocks SCPI during execution. ⚠ **Sent over USB with the stream on USB, the run is buffered and nothing is transmitted until it ends** ([#1512](https://github.com/daqifi/daqifi-nyquist-firmware/issues/1512)). The figures are meaningful only while the whole run fits in the 64 KiB USB buffer. Past that, `TotalBytes` stops at about 65.5 KB, so `BytesPerSec` shows how fast the buffer filled, and `QueueDropped` counts samples lost to the full buffer. Example sizes at 1000 Hz, protobuf: 1 channel for 5 s and 16 channels for 1 s fit; 4 channels for 5 s does not. | SYST:STR:THR 1000,5 | SCPI_RunThroughputBench |
 
 **Benchmark Mode Usage:**
 1. Enable test patterns: `SYST:STR:TEST:PATtern 2`
