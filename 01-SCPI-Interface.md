@@ -1247,7 +1247,7 @@ Buffer sizes and sample pool depth are configurable at runtime to optimize RAM u
 | SYSTem:MEMory:RESet | Reset all `SYSTem:MEMory:*` config fields to zero (re-enables auto-balance at next `STR:START`). Rejected while streaming. | | | SYSTem:MEMory:RESet | SCPI_MemReset |
 | SYSTem:MEMory:STACk? | Query all task stack high-water marks | | | SYSTem:MEMory:STACk? | SCPI_GetStackStats |
 
-#### Set/Get asymmetry — intentional
+### Set/Get asymmetry — intentional
 
 Per [#494](https://github.com/daqifi/daqifi-nyquist-firmware/pull/495):
 
@@ -1330,7 +1330,7 @@ line index is stable across firmware versions.
 | SYSTem:STORage:SD:MINFree | Set the minimum free space, in bytes, that must remain on the card for a logging session to start. Checked at `SYST:STR:START`, not continuously. Config-only: it deliberately does **not** bounce the SD state machine, so setting it during an active session cannot truncate the open file. | SYSTem:STORage:SD:MINFree 10000000 | SCPI_StorageSDMinFreeSet |
 | SYSTem:STORage:SD:MINFree? | Query the minimum-free-space threshold in bytes. | SYSTem:STORage:SD:MINFree? | SCPI_StorageSDMinFreeGet |
 
-#### SD:LISt? terminator ([#794](https://github.com/daqifi/daqifi-nyquist-firmware/issues/794), firmware ≥ the release containing PR #796)
+### SD:LISt? terminator ([#794](https://github.com/daqifi/daqifi-nyquist-firmware/issues/794), firmware ≥ the release containing PR #796)
 
 A listing ends with one marker line, so a host can tell a finished reply from a truncated one:
 
