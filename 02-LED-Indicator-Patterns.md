@@ -16,9 +16,9 @@ The Nyquist device has two indicator LEDs that communicate device status through
 | Powered On + Charging + Streaming | Pulse (brief off) | Slow Blink | Streaming while charging |
 | Powered On (Battery) | Slow Blink | Off | Running on battery power |
 | Powered On + Streaming (Battery) | Slow Blink | Slow Blink | Streaming on battery |
-| Battery Low | Double Blink | Off | Low battery warning |
-| Battery Low + Streaming | Double Blink | Slow Blink | Streaming with low battery |
-| Error Condition | (current) | Fast Blink | Error detected |
+| Battery Low | Double Blink | Off | Low battery warning. **Not currently shown** ([#1618](https://github.com/daqifi/daqifi-nyquist-firmware/issues/1618)) |
+| Battery Low + Streaming | Double Blink | Slow Blink | Streaming with low battery. **Not currently shown** ([#1618](https://github.com/daqifi/daqifi-nyquist-firmware/issues/1618)) |
+| Error Condition | (current) | Fast Blink | Error detected. **Not currently shown** ([#1618](https://github.com/daqifi/daqifi-nyquist-firmware/issues/1618)) |
 | Powering Down | Off | Off | Shutdown in progress |
 
 ## Detailed Pattern Descriptions
@@ -112,7 +112,15 @@ The Nyquist device has two indicator LEDs that communicate device status through
 |--------|----------|--------|
 | Press and hold (from standby) | ~1 second | Power on device |
 | Press and hold (while powered on) | ~1 second | Power off device |
-| Hold during boot | ~20 seconds | Enter bootloader mode |
+| Hold, release, hold again | see [Entering the bootloader](#entering-the-bootloader) | Enter bootloader mode |
+
+### Entering the bootloader
+
+1. Hold the button for about **20 seconds**, until the board resets.
+2. When **both LEDs light solid**, release the button.
+3. Press and hold it again **before about 5 seconds have passed** since the reset, while the LEDs are still solid. About 1 second later both LEDs start blinking; release. The device is now in the bootloader.
+
+Holding the button only during boot is not enough. After a reset from the reset pin, the bootloader lights both LEDs, waits 5 s, and then checks the button once (`BOOTLOADER_PRIME_WINDOW`). If it is down, the bootloader waits a further 1 s (`BOOTLOADER_FORCE_DURATION`) and stays in bootloader mode for as long as it is held (`bootloader/firmware/src/app.c`). The ~20 s reset in step 1 is done by the board's reset hardware, not by the firmware.
 
 ## Troubleshooting
 
@@ -120,8 +128,8 @@ The Nyquist device has two indicator LEDs that communicate device status through
 |---------|---------------|----------|
 | No LEDs on USB connect | USB cable issue or device fault | Try different cable/port |
 | White LED won't turn solid | Battery too low to power on | Let charge in standby first |
-| Blue LED fast blinking | System error | Query `SYST:ERR?` for details |
-| Double white blink | Low battery | Connect USB power |
+| Blue LED fast blinking | System error. **Not currently shown:** the firmware never raises this indication ([#1618](https://github.com/daqifi/daqifi-nyquist-firmware/issues/1618)) | Query `SYST:ERR?` and `SYSTem:LOG?` for details |
+| Double white blink | Low battery. **Not currently shown:** the firmware never selects this pattern ([#1618](https://github.com/daqifi/daqifi-nyquist-firmware/issues/1618)) | Connect USB power |
 | LEDs don't respond to button | Button held too briefly | Hold for full 1 second |
 
 ## Technical Notes

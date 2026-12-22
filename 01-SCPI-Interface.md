@@ -395,7 +395,7 @@ Hardware frequency / period / pulse-width / duty measurement on a DIO input, via
 
 ### DIO Edge Events (#667)
 
-Hardware-timestamped edge capture on a DIO input, via the PIC32 external-interrupt units INT1–INT4 (issue #667, epic #664). Each armed pin raises a priority-3 ISR per edge, which stamps the transition from the streaming timebase (TMR6) and pushes it into a shared 16-entry FIFO. Because the stamp comes from the same clock the ADC samples use, an edge and a sample correlate by construction.
+Hardware-timestamped edge capture on a DIO input, via the PIC32 external-interrupt units INT1–INT4 (issue #667, epic #664). Each armed pin raises a priority-3 ISR per edge, which stamps the transition from the streaming timebase (TMR6) and pushes it into a shared FIFO that holds up to **15** edges (a 16-slot ring that keeps one slot empty to tell full from empty). Because the stamp comes from the same clock the ADC samples use, an edge and a sample correlate by construction.
 
 **TMR6 free-runs from boot**, so edge timestamps are valid and monotonic whether or not a stream is running — an idle edge simply has no samples to correlate against yet. The stamp is a 32-bit counter and **wraps**, so difference two stamps with unsigned arithmetic; the wrap period follows from the device-reported `timestamp_freq` (`SYSTem:SYSInfoPB?`).
 
@@ -412,7 +412,7 @@ A pin outside this map, or a second pin on an already-used unit, is rejected wit
 
 **Storm guard.** A pin producing more than 32 edges in a 1 ms window is **auto-muted** so an oscillating input cannot starve the CPU. A muted pin stays armed and reports its mode as a **negative** number (`-1`/`-2`/`-3`), which is how you distinguish "firmware muted this" from "the signal stopped" (mode > 0, count simply not advancing).
 
-**The FIFO is a window, not the record.** It holds only the 16 most recent edges and drops oldest on overflow; the per-pin `COUNt?` and the hardware totalizer are the lossless data. `NEXT?` reports a cumulative drop count so a gap is always visible rather than silent.
+**The FIFO is a window, not the record.** It holds only the 15 most recent edges and drops oldest on overflow (the 16th unread edge already drops one); the per-pin `COUNt?` and the hardware totalizer are the lossless data. `NEXT?` reports a cumulative drop count so a gap is always visible rather than silent.
 
 | SCPI Command | Description | Example | Firmware Callback |
 | -- | -- | -- | -- |
