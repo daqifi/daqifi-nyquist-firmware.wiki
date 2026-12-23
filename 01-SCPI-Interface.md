@@ -1079,8 +1079,8 @@ transport's error queue, and the command has no effect. Stop the stream first
 | QueueDroppedSamplesSteady | uint32 | Post-grace subset of `QueueDroppedSamples`. See **Steady counters** below. |
 | EncoderFailuresSteady | uint32 | Post-grace subset of `EncoderFailures`. See **Steady counters** below. |
 | EncoderDroppedSamplesSteady | uint32 | Post-grace subset of `EncoderDroppedSamples`. See **Steady counters** below. |
-| DioDroppedSamples | uint32 | DIO samples lost because the DIO queue was full — `PushBack` returned false ([#296](https://github.com/daqifi/daqifi-nyquist-firmware/issues/296)). |
-| DioDroppedSamplesSteady | uint32 | Post-grace subset of `DioDroppedSamples`. See **Steady counters** below. |
+| DioDroppedSamples | uint32 | **Retired by [#1570](https://github.com/daqifi/daqifi-nyquist-firmware/issues/1570); always 0.** Kept for clients that read it. It counted DIO samples lost because the separate DIO queue was full ([#296](https://github.com/daqifi/daqifi-nyquist-firmware/issues/296)). Since #1570 each tick's digital sample rides in its analog sample set, so it is lost only with its set, and counted there (`QueueDroppedSamples`, `EncoderDroppedSamples`). |
+| DioDroppedSamplesSteady | uint32 | Post-grace subset of `DioDroppedSamples`; **always 0 since #1570**. See **Steady counters** below. |
 | CircularBufferEndBytes | uint32 | Bytes still sitting in the WiFi circular buffer at Stop — data produced but never drained to the wire. |
 | UsbBytesSent | uint64 | Bytes handed to the USB CDC wire (`UsbCdc_GetWireBytesSent()`). |
 | UsbHostHaltClears | uint32 | Host `CLEAR_FEATURE(ENDPOINT_HALT)` requests on the bulk IN endpoint: the host's pipe recovery after USB transaction errors. The device keeps the transfer in flight across each one. A non-zero count means the host link is taking errors; a host on such a link can also lose data in its own driver stack, which the device cannot see, so verify large transfers with `SYST:STOR:SD:CRC?`. Cumulative since boot; `SYST:STR:STATS:CLEar` does not reset it. ([#1361](https://github.com/daqifi/daqifi-nyquist-firmware/issues/1361)) |
