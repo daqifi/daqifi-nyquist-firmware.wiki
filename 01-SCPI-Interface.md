@@ -870,6 +870,20 @@ The four migration PRs were named-only renames in `STATS` / `TESTpattern` / `LOG
 
 The legacy aliases in the right-hand column will not be removed without a separate, scheduled deprecation cycle (months out, with explicit comm to client maintainers).
 
+### Is the board busy? Checking for a running session
+
+Before it changes any setting, a client should check whether the board is already streaming or recording, for example after an app crashed or another app started a session. These queries are answered during a session without stopping it:
+
+| Query | Answer |
+|---|---|
+| `SYSTem:STReam:DATA?` | `1` if a session is running (a stream or an SD recording), `0` if not |
+| `SYSTem:STReam:INTerface?` | Where the session goes: `0` USB, `1` WiFi, `2` SD card, `3` USB and SD |
+| `STATus:OPERation:CONDition?` | Bit 4 (`16`, Measuring): a session is running. Bit 10 (`1024`, SD Logging): the SD card is being written right now |
+
+**Asking over the USB port that is carrying a USB stream:** the reply arrives mixed into the stream data. Either ask over another connection, or rely on this: the board sends nothing on a USB port unless asked, except a USB stream. So a client that opens the port, sends nothing and still receives data is looking at a USB stream on that port.
+
+**While a session is running,** setup commands are refused with `-221` (see the next section). To take over the board, stop the session first with `SYSTem:STReam:STOP`. It is allowed at any time and from any connection, and it ends the stream or recording and closes the SD file. To watch without stopping, use only the commands in the next section.
+
 ### Commands allowed while streaming ([#1353](https://github.com/daqifi/daqifi-nyquist-firmware/issues/1353))
 
 While a streaming session is live (armed, running, starting or stopping), the
