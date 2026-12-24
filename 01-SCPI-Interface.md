@@ -68,6 +68,11 @@ PC-side iperf2.log) — never poll the device under test.
 > command it never sent); the loss is only logged in `SYSTem:LOG?`. Earlier firmware dropped the
 > remaining lines **silently** — a `STR:STATS?` could lose fields and still report no error —
 > and spent a further ~1 s on each later write of the message.
+>
+> After a cut, the part that did go out is not left hanging: if it stopped mid-line, the
+> device starts its next reply **to the same client** with a line end, so that reply begins on
+> its own line. A new TCP connection or a new USB host gets no such line end. `SYSTem:LOG?`
+> keeps every record it did not send whole, so the next `SYSTem:LOG?` returns them.
 
 > **Too many parameters: refused before the command runs** ([#1401](https://github.com/daqifi/daqifi-nyquist-firmware/issues/1401)). Every command has a maximum number of
 > parameters, the most its handler can read. A command sent with more than that is refused with
