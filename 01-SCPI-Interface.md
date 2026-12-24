@@ -66,8 +66,9 @@ PC-side iperf2.log) — never poll the device under test.
 > retransmission after a lost packet takes 1 to 3 s) can outlast the wait, so a cut can still
 > happen; it is now reported rather than silent. If the TCP client that sent the command has
 > disconnected, or another client has taken its place, by the time the reply is cut, nothing is
-> queued (the error queue is shared, and the next client would otherwise read an error for a
-> command it never sent); the loss is only logged in `SYSTem:LOG?`. Earlier firmware dropped the
+> queued; the loss is only logged in `SYSTem:LOG?`. (A client that vanished without the device
+> noticing yet does get its `-400` queued, but the queue starts empty for the next TCP
+> connection, so no other client reads it.) Earlier firmware dropped the
 > remaining lines **silently** — a `STR:STATS?` could lose fields and still report no error —
 > and spent a further ~1 s on each later write of the message.
 >
@@ -75,7 +76,9 @@ PC-side iperf2.log) — never poll the device under test.
 > message's own line end is still sent at the end of the message, with one more wait of its
 > own, so the next reply begins on its own line. If the link refuses that too, the device gives
 > up: no second error is queued, and the next reply can start on the fragment's line (as on
-> earlier firmware). A cut message therefore costs at most two waits. `SYSTem:LOG?` keeps every
+> earlier firmware). A cut message therefore costs at most two waits. If the only write refused
+> was the message's final line end and that extra wait delivers it, the reply arrived whole and
+> no `-400` is queued. `SYSTem:LOG?` keeps every
 > record it did not send whole, so the next `SYSTem:LOG?` returns them.
 
 > **Too many parameters: refused before the command runs** ([#1401](https://github.com/daqifi/daqifi-nyquist-firmware/issues/1401)). Every command has a maximum number of
@@ -113,7 +116,7 @@ PC-side iperf2.log) — never poll the device under test.
 
 | SCPI Command | Description | Example | Firmware Callback |
 | -- | -- | -- | -- |
-| SYSTem:ERRor? | Pop oldest error from SCPI error queue (FIFO, 17 slots). Returns error code and description. Returns `0,"No error"` when queue is empty. | SYSTem:ERRor? | SCPI_SystemErrorNextQ |
+| SYSTem:ERRor? | Pop oldest error from SCPI error queue (FIFO, 17 slots). Returns error code and description. Returns `0,"No error"` when queue is empty. Over WiFi the queue starts empty on each new TCP connection ([#1713](https://github.com/daqifi/daqifi-nyquist-firmware/issues/1713)): what an earlier client left is discarded before the new client's first command runs, so read an error on the connection that caused it. | SYSTem:ERRor? | SCPI_SystemErrorNextQ |
 | SYSTem:ERRor:NEXT? | Alias for SYSTem:ERRor? | SYSTem:ERRor:NEXT? | SCPI_SystemErrorNextQ |
 | SYSTem:ERRor:COUNt? | Get number of errors in the SCPI error queue (non-destructive) | SYSTem:ERRor:COUNt? | SCPI_SystemErrorCountQ |
 | SYSTem:VERSion? | Get SCPI standard version (returns "1999.0") | SYSTem:VERSion? | SCPI_SystemVersionQ |
