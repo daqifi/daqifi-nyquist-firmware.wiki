@@ -1249,7 +1249,7 @@ Buffer sizes and sample pool depth are configurable at runtime to optimize RAM u
 
 | SCPI Command | Description | Range | Default | Example | Firmware Callback |
 | -- | -- | -- | -- | -- | -- |
-| SYSTem:MEMory:SD:BUFfer \<bytes\> | **Set** SD circular buffer size (config intent for next StartStreamData) | 4096-65536, multiple of 512 | 32768 | SYSTem:MEMory:SD:BUFfer 32768 | SCPI_SetMemSdBuf |
+| SYSTem:MEMory:SD:BUFfer \<bytes\> | **Set** SD circular buffer size (config intent for next StartStreamData). ⚠ **Setting it, even to 32768, takes the device out of auto layout for every buffer**, not just the SD ring: see "Static layout vs auto layout" below. Prefer leaving it unset; use `SYSTem:MEMory:AUTO` or `SYSTem:MEMory:RESet` to return to auto. | 4096-65536, multiple of 512 | 32768 (what auto layout gives an SD recording) | SYSTem:MEMory:SD:BUFfer 32768 | SCPI_SetMemSdBuf |
 | SYSTem:MEMory:SD:BUFfer? | **Query active** SD circular partition size — what's in use right now | | | SYSTem:MEMory:SD:BUFfer? | SCPI_GetMemSdBuf |
 | SYSTem:MEMory:WIFI:BUFfer \<bytes\> | **Set** WiFi circular buffer size (config intent) | 1400-65536 | 14000 | SYSTem:MEMory:WIFI:BUFfer 14000 | SCPI_SetMemWifiBuf |
 | SYSTem:MEMory:WIFI:BUFfer? | **Query active** WiFi circular partition size | | | SYSTem:MEMory:WIFI:BUFfer? | SCPI_GetMemWifiBuf |
@@ -1263,6 +1263,22 @@ Buffer sizes and sample pool depth are configurable at runtime to optimize RAM u
 | SYSTem:MEMory:AUTO | Auto-balance buffers for active interfaces | | | SYSTem:MEMory:AUTO | SCPI_MemAutoBalance |
 | SYSTem:MEMory:RESet | Reset all `SYSTem:MEMory:*` config fields to zero (re-enables auto-balance at next `STR:START`). Rejected while streaming. | | | SYSTem:MEMory:RESet | SCPI_MemReset |
 | SYSTem:MEMory:STACk? | Query all task stack high-water marks | | | SYSTem:MEMory:STACk? | SCPI_GetStackStats |
+
+### Static layout vs auto layout
+
+The device sizes its streaming buffers in one of two ways at each `SYSTem:STReam:START` (`PrepareStreamingBuffers` in `SCPIInterface.c`):
+
+- **Auto layout** applies only while **every** `SYSTem:MEMory:*` setting is 0. That is the state after boot, `SYSTem:MEMory:AUTO` or `SYSTem:MEMory:RESet`. Buffers are sized for the stream being started:
+  - the SD DMA write buffer gets the SD share of the 124 KB coherent pool (all of it when SD is the only output);
+  - the encoder buffer is 16 KB when SD is recording;
+  - outputs that are not in use get minimum-size rings.
+- **Static layout** applies once **any one** of `SD:BUFfer`, `WIFI:BUFfer`, `USB:BUFfer`, `ENCoder:BUFfer` or `SAMPle:POOL` is set to a non-zero value. Then **every** region takes a fixed size, whatever the stream uses:
+  - the region you set takes your value;
+  - every other ring takes its full default (USB 16384, WiFi 14000), even for an output that is not in use;
+  - the encoder buffer is 8 KB;
+  - the DMA write buffers are fixed: SD 64 KB, USB 16 KB, WiFi 32 KB.
+
+So `SYSTem:MEMory:SD:BUFfer 65536` changes more than the SD ring. It also changes the SD DMA write buffer and the encoder buffer, and it takes pool space from the sample slots. Even `SD:BUFfer 32768` is not the same as the default. A measurement that compares a manual ring size against the default is therefore comparing two layouts; compare two static sizes against each other to isolate the ring. (V: firmware v3.10.0, `isAutoMode` in `PrepareStreamingBuffers`; `Streaming_ComputeAutoBuffers` in `streaming.c`.)
 
 ### Set/Get asymmetry — intentional
 
