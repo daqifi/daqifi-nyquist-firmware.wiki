@@ -1249,7 +1249,7 @@ Buffer sizes and sample pool depth are configurable at runtime to optimize RAM u
 
 | SCPI Command | Description | Range | Default | Example | Firmware Callback |
 | -- | -- | -- | -- | -- | -- |
-| SYSTem:MEMory:SD:BUFfer \<bytes\> | **Set** SD circular buffer size (config intent for next StartStreamData). ⚠ **Setting it, even to 32768, takes the device out of auto layout for every buffer**, not just the SD ring: see "Static layout vs auto layout" below. Prefer leaving it unset; use `SYSTem:MEMory:AUTO` or `SYSTem:MEMory:RESet` to return to auto. | 4096-65536, multiple of 512 | 32768 (what auto layout gives an SD recording) | SYSTem:MEMory:SD:BUFfer 32768 | SCPI_SetMemSdBuf |
+| SYSTem:MEMory:SD:BUFfer \<bytes\> | **Set** SD circular buffer size (config intent for next StartStreamData). ⚠ **Setting it, even to 32768, takes the device out of auto layout for every buffer**, not just the SD ring: see "Static layout vs auto layout" below. Prefer leaving it unset; use `SYSTem:MEMory:AUTO` or `SYSTem:MEMory:RESet` to return to auto. | 4096-131072, multiple of 512 (the maximum was 65536 before [#1631](https://github.com/daqifi/daqifi-nyquist-firmware/issues/1631)) | none; auto layout gives a USB+SD recording 32768 and an SD-only recording the idle pool (32768-131072, see below) | SYSTem:MEMory:SD:BUFfer 32768 | SCPI_SetMemSdBuf |
 | SYSTem:MEMory:SD:BUFfer? | **Query active** SD circular partition size — what's in use right now | | | SYSTem:MEMory:SD:BUFfer? | SCPI_GetMemSdBuf |
 | SYSTem:MEMory:WIFI:BUFfer \<bytes\> | **Set** WiFi circular buffer size (config intent) | 1400-65536 | 14000 | SYSTem:MEMory:WIFI:BUFfer 14000 | SCPI_SetMemWifiBuf |
 | SYSTem:MEMory:WIFI:BUFfer? | **Query active** WiFi circular partition size | | | SYSTem:MEMory:WIFI:BUFfer? | SCPI_GetMemWifiBuf |
@@ -1271,6 +1271,7 @@ The device sizes its streaming buffers in one of two ways at each `SYSTem:STReam
 - **Auto layout** applies only while **every** `SYSTem:MEMory:*` setting is 0. That is the state after boot, `SYSTem:MEMory:AUTO` or `SYSTem:MEMory:RESet`. Buffers are sized for the stream being started:
   - the SD DMA write buffer gets the SD share of the 124 KB coherent pool (all of it when SD is the only output);
   - the encoder buffer is 16 KB when SD is recording;
+  - the SD ring is 32768 when SD records alongside USB. **When SD is the only output** ([#1631](https://github.com/daqifi/daqifi-nyquist-firmware/issues/1631)), it gets the streaming pool left after the other rings and exactly the sample queue's boot-depth slots (1100), rounded down to whole sectors and clamped to 32768-131072: 131072 at 1-5 channels, 114688 at 10, 88576 at 16, and 83968 at 16 with the digital port on. That ring is what rides out a card write pause;
   - outputs that are not in use get minimum-size rings.
 - **Static layout** applies once **any one** of `SD:BUFfer`, `WIFI:BUFfer`, `USB:BUFfer`, `ENCoder:BUFfer` or `SAMPle:POOL` is set to a non-zero value. Then **every** region takes a fixed size, whatever the stream uses:
   - the region you set takes your value;
