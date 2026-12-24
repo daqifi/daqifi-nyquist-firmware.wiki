@@ -57,9 +57,11 @@ PC-side iperf2.log) — never poll the device under test.
 > output ring, or over WiFi the TCP output ring, which needs the PC to acknowledge earlier data.
 > If a write is still not taken after that wait, the rest of the reply is lost. The command then
 > queues **one** `-400 Query error` for the whole program message and drops every later write
-> of that message at once. **Later commands in the same message still execute; only their
-> replies are dropped.** A setting later in the message is still applied even though the reply
-> before it was cut. A link that is slow but keeps draining is not affected: a write that
+> of that message at once. **Later settings in the same message still run; later queries do
+> not.** A query's reply could not be delivered, and several queries consume what they report
+> (`SYSTem:ERRor?`, `*ESR?`, the `STATus:...:EVENt?` registers), so they are skipped: the
+> `-400` is still in the error queue for the next message, and the event registers keep their
+> bits. A link that is slow but keeps draining is not affected: a write that
 > is taken on a retry within the wait counts as written. Over WiFi, a pause in delivery (a
 > retransmission after a lost packet takes 1 to 3 s) can outlast the wait, so a cut can still
 > happen; it is now reported rather than silent. If the TCP client that sent the command has
@@ -70,9 +72,11 @@ PC-side iperf2.log) — never poll the device under test.
 > and spent a further ~1 s on each later write of the message.
 >
 > After a cut, the part that did go out is not left hanging: if it stopped mid-line, the
-> device starts its next reply **to the same client** with a line end, so that reply begins on
-> its own line. A new TCP connection or a new USB host gets no such line end. `SYSTem:LOG?`
-> keeps every record it did not send whole, so the next `SYSTem:LOG?` returns them.
+> message's own line end is still sent at the end of the message, with one more wait of its
+> own, so the next reply begins on its own line. If the link refuses that too, the device gives
+> up: no second error is queued, and the next reply can start on the fragment's line (as on
+> earlier firmware). A cut message therefore costs at most two waits. `SYSTem:LOG?` keeps every
+> record it did not send whole, so the next `SYSTem:LOG?` returns them.
 
 > **Too many parameters: refused before the command runs** ([#1401](https://github.com/daqifi/daqifi-nyquist-firmware/issues/1401)). Every command has a maximum number of
 > parameters, the most its handler can read. A command sent with more than that is refused with
