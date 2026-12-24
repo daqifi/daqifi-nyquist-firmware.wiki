@@ -52,6 +52,23 @@ PC-side iperf2.log) — never poll the device under test.
 > wrote a bare `Not Implemented!` token into the **response stream**, where a client parsing a
 > reply read it as data; that token is gone, and the error code is unchanged.
 
+> **A reply the transport cannot take is cut, and says so: `-400 Query error`** ([#1689](https://github.com/daqifi/daqifi-nyquist-firmware/issues/1689)). Every
+> reply goes out in writes that each wait up to ~1 s for the transport to take them: USB's
+> output ring, or over WiFi the TCP output ring, which needs the PC to acknowledge earlier data.
+> If a write is still not taken after that wait, the rest of the reply is lost. The command then
+> queues **one** `-400 Query error` for the whole program message and drops every later write
+> of that message at once. **Later commands in the same message still execute; only their
+> replies are dropped.** A setting later in the message is still applied even though the reply
+> before it was cut. A link that is slow but keeps draining is not affected: a write that
+> is taken on a retry within the wait counts as written. Over WiFi, a pause in delivery (a
+> retransmission after a lost packet takes 1 to 3 s) can outlast the wait, so a cut can still
+> happen; it is now reported rather than silent. If the TCP client that sent the command has
+> disconnected, or another client has taken its place, by the time the reply is cut, nothing is
+> queued (the error queue is shared, and the next client would otherwise read an error for a
+> command it never sent); the loss is only logged in `SYSTem:LOG?`. Earlier firmware dropped the
+> remaining lines **silently** — a `STR:STATS?` could lose fields and still report no error —
+> and spent a further ~1 s on each later write of the message.
+
 > **Too many parameters: refused before the command runs** ([#1401](https://github.com/daqifi/daqifi-nyquist-firmware/issues/1401)). Every command has a maximum number of
 > parameters, the most its handler can read. A command sent with more than that is refused with
 > **`-108 Parameter not allowed`** and **does nothing**: a setter stages and changes nothing, and
