@@ -615,7 +615,7 @@ Source is **POSC (24 MHz)** — SYSCLK/SPLL are illegal reference sources (errat
 | SYSTem:COMMunicate:LAN:HIDden? | Query the SSID-hidden flag (`0`/`1`). | SYSTem:COMMunicate:LAN:HIDden? | SCPI_LANHiddenGet |
 | SYSTem:COMMunicate:LAN:POWer | Power the WiFi module off (`0`) or on (`1`). Returns `-200 Execution error` if the WiFi manager is not ready. Useful to drop the radio without changing the stored configuration. | SYSTem:COMMunicate:LAN:POWer 0 | SCPI_LANPowerSet |
 | SYSTem:COMMunicate:LAN:POWer? | Query WiFi module power (`0` = powered off, `1` = on). | SYSTem:COMMunicate:LAN:POWer? | SCPI_LANPowerGet |
-| SYSTem:COMMunicate:LAN:PSave | Enable (`1`) or disable (`0`) WINC power-save mode. Values other than 0/1 are rejected with `-224`. | SYSTem:COMMunicate:LAN:PSave 1 | SCPI_LANPowerSaveSet |
+| SYSTem:COMMunicate:LAN:PSave | Enable (`1`) or disable (`0`) WINC power-save mode. Values other than 0/1 are rejected with `-224`. Each time the module leaves power save for full power (in STA mode with an address, and not because a WiFi stream or iperf started), the board sends one 1-byte UDP datagram to `255.255.255.255` port 9 (discard), so the AP delivers traffic held for it at once (#1407). | SYSTem:COMMunicate:LAN:PSave 1 | SCPI_LANPowerSaveSet |
 | SYSTem:COMMunicate:LAN:PSave? | Query power save. Returns **two** values: enabled (`0`/`1`) and the current power-save mode. | SYSTem:COMMunicate:LAN:PSave? | SCPI_LANPowerSaveGet |
 
 ### SYSTem:COMMunicate:LAN:CONnected? Response Values
