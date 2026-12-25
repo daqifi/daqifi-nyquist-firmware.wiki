@@ -76,10 +76,16 @@ PC-side iperf2.log) — never poll the device under test.
 > message's own line end is still sent at the end of the message, with one more wait of its
 > own, so the next reply begins on its own line. If the link refuses that too, the device gives
 > up: no second error is queued, and the next reply can start on the fragment's line (as on
-> earlier firmware). A cut message therefore costs at most two waits. If the only write refused
-> was the message's final line end and that extra wait delivers it, the reply arrived whole and
-> no `-400` is queued. `SYSTem:LOG?` keeps every
+> earlier firmware). A cut message therefore costs at most two waits. If the only bytes lost
+> were line ends (the final line end, or the line end before an error line) and that extra wait
+> delivers the line end, the reply arrived whole and no `-400` is queued. `SYSTem:LOG?` keeps every
 > record it did not send whole, so the next `SYSTem:LOG?` returns them.
+>
+> **SD transfers after a cut.** `SYSTem:STORage:SD:LISt?` is not started when its reply was
+> already cut, and a tagged `SYSTem:STORage:SD:GET` whose message reply was cut is not started
+> at the end of its line. Neither holds the card: the next SD command is accepted. **A tagged
+> GET whose reply was cut sends no end marker, so the client sees a timeout plus `-400` on its
+> next error read.**
 
 > **Too many parameters: refused before the command runs** ([#1401](https://github.com/daqifi/daqifi-nyquist-firmware/issues/1401)). Every command has a maximum number of
 > parameters, the most its handler can read. A command sent with more than that is refused with
