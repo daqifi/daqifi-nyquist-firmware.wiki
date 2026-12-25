@@ -169,7 +169,7 @@ Describes the streaming-data subsystem (the protobuf / CSV / JSON sample stream 
   "buffer_ranges_bytes": {
     "usb":         { "min": 4096, "max": 65536, "default": 16384 },
     "wifi":        { "min": 1400, "max": 65536, "default": 14000 },
-    "sd":          { "min": 4096, "max": 65536, "default": 32768 },
+    "sd":          { "min": 4096, "max": 131072, "default": 32768 },
     "encoder":     { "min": 1024, "max": 65536, "default":  8192 },
     "sample_pool": { "min":  100, "max": 10000, "default":  1100 }
   },
