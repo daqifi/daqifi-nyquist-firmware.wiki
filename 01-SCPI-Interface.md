@@ -1266,6 +1266,8 @@ SYSTem:STReam:TEST:PATtern?            # Query current pattern
 
 > Fused from three corroborating sweeps; these are the per-interface/format ceilings the firmware frequency cap is fitted to (see `daqifi-python-test-suite` `benchmarks/524_streaming_characterization`). USB/WiFi KB/s is measured wire rate; SD logs to card (throughput is storage-side). WiFi figures are environment-dependent.
 
+> **CSV voltage precision not recorded ([#1750](https://github.com/daqifi/daqifi-nyquist-firmware/issues/1750)).** The CSV runs behind this table did not record their voltage precision (`CONFigure:VOLTage:PRECision`). At the default of 4 decimals the CSV encoder formats each value as a decimal, which costs encoder CPU and makes each row longer, so sustained CSV rates can be lower than shown. The PB rows are binary and not affected.
+
 | Interface | Format | Channels | Max Rate | KB/s |
 |-----------|--------|----------|--------:|-----:|
 | USB | PB | 1 | 15 kHz | 158 |
