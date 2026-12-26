@@ -22,7 +22,7 @@ When plugged into a USB power source, the micro automatically receives "power." 
 See [LED Indicator Patterns](https://github.com/daqifi/daqifi-nyquist-firmware/wiki/02-LED-Indicator-Patterns) for a complete guide to LED status indicators.
 
 ### Configure WiFi
-The Nyquist is easily configured using the [Windows App](https://github.com/daqifi/daqifi-desktop).  However, users might want to manually configure the device or automate configuration which can be done using SCPI commands.  
+The Nyquist is easily configured using the [DAQiFi app](https://github.com/daqifi/daqifi-app).  However, users might want to manually configure the device or automate configuration which can be done using SCPI commands.  
 
 **NOTE: Device must be fully powered-on (LEDs active) before WiFi settings are modified.**
 
